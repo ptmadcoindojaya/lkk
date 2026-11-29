@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Legenda Ksatria Eldoria - 16-Bit Pixel RPG</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b1120;
+            font-family: 'VT323', monospace;
+            touch-action: none;
+        }
+        .font-pixel {
+            font-family: 'Press Start 2P', monospace;
+        }
+        .font-vt {
+            font-family: 'VT323', monospace;
+        }
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        /* Bingkai RPG 16-Bit Klasik yang Rapi */
+        .rpg-panel {
+            background-color: #162038;
+            border: 2px solid #f8fafc;
+            box-shadow: inset 0 0 0 2px #0f172a, 0 3px 0 rgba(0, 0, 0, 0.75);
+            border-radius: 4px;
+        }
+        .rpg-panel-gold {
+            background-color: #1f1916;
+            border: 2px solid #fbbf24;
+            box-shadow: inset 0 0 0 2px #14100e, 0 3px 0 rgba(0, 0, 0, 0.75);
+            border-radius: 4px;
+        }
+        .btn-retro {
+            border: 2px solid #f8fafc;
+            box-shadow: inset -2px -2px 0 rgba(0,0,0,0.45), 0 2px 0 #090d16;
+            transition: transform 0.06s ease;
+        }
+        .btn-retro:active {
+            transform: translateY(2px);
+            box-shadow: inset -1px -1px 0 rgba(0,0,0,0.45), 0 0 0 #090d16;
+        }
+        .bar-frame {
+            background-color: #090d16;
+            border: 1px solid #94a3b8;
+            height: 7px;
+            width: 100%;
+            overflow: hidden;
+        }
+        @media (min-width: 640px) {
+            .bar-frame {
+                height: 9px;
+            }
+        }
+        /* Scrollbar Rapi */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- Canvas Utama Game -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- ================= HUD ATAS (RAPI & ANTI-TUMPUK) ================= -->
+    <header class="fixed top-0 left-0 right-0 p-2.5 sm:p-4 flex justify-between items-start gap-2 pointer-events-none z-20">
+        <!-- Kiri Atas: Status Ksatria Ringkas -->
+        <div class="rpg-panel p-2 sm:p-3 w-[162px] sm:w-[225px] pointer-events-auto">
+            <div class="flex items-center justify-between gap-1.5 mb-1.5 pb-1 border-b border-slate-700">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span id="hudLevelBadge" class="bg-amber-400 text-slate-950 font-pixel text-[8px] sm:text-[10px] px-1.5 py-0.5 border border-white shrink-0">
+                        LV.1
+                    </span>
+                    <span id="hudZoneName" class="font-vt text-sm sm:text-lg text-slate-200 truncate leading-none">
+                        Kota Eldoria
+                    </span>
+                </div>
+            </div>
+
+            <!-- Bar HP, MP, EXP -->
+            <div class="space-y-1.5">
+                <div>
+                    <div class="flex justify-between font-pixel text-[7px] sm:text-[8px] mb-0.5">
+                        <span class="text-rose-400">HP</span>
+                        <span id="hudHpText" class="text-slate-100">120/120</span>
+                    </div>
+                    <div class="bar-frame">
+                        <div id="hudHpBar" class="h-full bg-rose-500 transition-all duration-150" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between font-pixel text-[7px] sm:text-[8px] mb-0.5">
+                        <span class="text-sky-400">MP</span>
+                        <span id="hudMpText" class="text-slate-100">60/60</span>
+                    </div>
+                    <div class="bar-frame">
+                        <div id="hudMpBar" class="h-full bg-sky-400 transition-all duration-150" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between font-pixel text-[7px] sm:text-[8px] mb-0.5">
+                        <span class="text-amber-300">EXP</span>
+                        <span id="hudExpText" class="text-slate-300">0/100</span>
+                    </div>
+                    <div class="bar-frame !h-[5px]">
+                        <div id="hudExpBar" class="h-full bg-amber-400 transition-all duration-150" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ATK & ARMOR Ringkas -->
+            <div class="mt-1.5 pt-1 border-t border-slate-700 flex justify-between font-pixel text-[8px] sm:text-[9px]">
+                <span class="text-orange-300">⚔️<span id="hudAtk">15</span></span>
+                <span class="text-cyan-300">🛡️<span id="hudDef">2</span></span>
+            </div>
+        </div>
+
+        <!-- Kanan Atas: Gold, Tas & Panduan -->
+        <div class="flex flex-col items-end gap-1.5 pointer-events-auto">
+            <div class="flex items-center gap-1.5">
+                <!-- Indikator Gold -->
+                <div class="rpg-panel-gold px-2 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1">
+                    <span class="text-xs sm:text-sm leading-none">🪙</span>
+                    <span id="hudGold" class="font-pixel text-[8px] sm:text-[10px] text-amber-300">150</span>
+                </div>
+
+                <!-- Tombol Tas -->
+                <button onclick="openInventory()" class="rpg-panel btn-retro hover:bg-slate-800 px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1 cursor-pointer">
+                    <span class="text-xs sm:text-sm leading-none">🎒</span>
+                    <span class="font-pixel text-[8px] sm:text-[10px] text-white">TAS</span>
+                    <span id="bagCountBadge" class="hidden bg-amber-400 text-slate-950 font-pixel text-[7px] px-1 py-0.5 rounded-sm">0</span>
+                </button>
+            </div>
+
+            <!-- Tombol Kecil Bantuan & Suara -->
+            <div class="flex items-center gap-1.5">
+                <button id="btnSound" onclick="toggleAudio()" class="rpg-panel btn-retro px-2 py-1 font-pixel text-[8px] text-emerald-300 cursor-pointer" title="Suara 8-Bit">
+                    🔊
+                </button>
+                <button onclick="openModal('helpModal')" class="rpg-panel btn-retro px-2 py-1 font-pixel text-[8px] text-amber-200 cursor-pointer" title="Panduan">
+                    ?
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notifikasi Toast di Tengah Atas -->
+    <div id="toastArea" class="fixed top-28 sm:top-32 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 pointer-events-none w-[90%] max-w-sm"></div>
+
+    <!-- ================= KONTROL LAYAR SENTUH ERGONOMIS (BAWAH) ================= -->
+    <div class="fixed bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex justify-between items-end pointer-events-none z-20">
+        
+        <!-- Kiri Bawah: Analog / D-Pad Retro (104x104px) -->
+        <div id="dpadContainer" class="w-[104px] h-[104px] sm:w-[124px] sm:h-[124px] rounded-full bg-slate-900/75 border-2 border-slate-400/80 relative pointer-events-auto flex items-center justify-center shadow-xl">
+            <!-- Ornamen Arah D-Pad -->
+            <div class="w-7 h-20 sm:w-8 sm:h-24 bg-slate-800/90 border border-slate-600 rounded-sm absolute pointer-events-none"></div>
+            <div class="w-20 h-7 sm:w-24 sm:h-8 bg-slate-800/90 border border-slate-600 rounded-sm absolute pointer-events-none"></div>
+            <!-- Knob Analog -->
+            <div id="dpadKnob" class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-amber-400 border-2 border-white shadow-md absolute pointer-events-none"></div>
+        </div>
+
+        <!-- Kanan Bawah: Cluster Tombol Skill, Interaksi & Serang -->
+        <div class="relative w-[160px] h-[126px] sm:w-[190px] sm:h-[146px] pointer-events-auto">
+            
+            <!-- Skill 1: Tebasan Angin (Lv.2) -->
+            <button id="btnSkill1" onclick="activateSkill(1)" class="absolute top-2 left-1 w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full bg-slate-900 border-2 border-cyan-400 flex flex-col items-center justify-center shadow-lg cursor-pointer active:scale-95">
+                <span class="text-sm sm:text-base leading-none">🌪️</span>
+                <span class="font-pixel text-[6px] text-cyan-200 mt-0.5">1</span>
+                <div id="lockSkill1" class="absolute inset-0 rounded-full bg-slate-950/90 flex items-center justify-center font-pixel text-[7px] text-amber-400">LV2</div>
+                <div id="cdSkill1" class="absolute inset-0 rounded-full bg-black/80 hidden items-center justify-center font-pixel text-[9px] text-white"></div>
+            </button>
+
+            <!-- Skill 2: Ledakan AOE (Lv.3) -->
+            <button id="btnSkill2" onclick="activateSkill(2)" class="absolute top-0 left-[54px] sm:left-[66px] w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full bg-slate-900 border-2 border-orange-400 flex flex-col items-center justify-center shadow-lg cursor-pointer active:scale-95">
+                <span class="text-sm sm:text-base leading-none">💥</span>
+                <span class="font-pixel text-[6px] text-orange-200 mt-0.5">2</span>
+                <div id="lockSkill2" class="absolute inset-0 rounded-full bg-slate-950/90 flex items-center justify-center font-pixel text-[7px] text-amber-400">LV3</div>
+                <div id="cdSkill2" class="absolute inset-0 rounded-full bg-black/80 hidden items-center justify-center font-pixel text-[9px] text-white"></div>
+            </button>
+
+            <!-- Skill 3: Amukan Badai (Lv.4) -->
+            <button id="btnSkill3" onclick="activateSkill(3)" class="absolute top-2 right-1 w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full bg-slate-900 border-2 border-purple-400 flex flex-col items-center justify-center shadow-lg cursor-pointer active:scale-95">
+                <span class="text-sm sm:text-base leading-none">⚡</span>
+                <span class="font-pixel text-[6px] text-purple-200 mt-0.5">3</span>
+                <div id="lockSkill3" class="absolute inset-0 rounded-full bg-slate-950/90 flex items-center justify-center font-pixel text-[7px] text-amber-400">LV4</div>
+                <div id="cdSkill3" class="absolute inset-0 rounded-full bg-black/80 hidden items-center justify-center font-pixel text-[9px] text-white"></div>
+            </button>
+
+            <!-- Tombol Interaksi (Menyala saat dekat Toko/Inn/NPC) -->
+            <button id="btnInteract" onclick="handleInteraction()" class="absolute bottom-1 left-[34px] sm:left-[42px] w-[44px] h-[44px] sm:w-[50px] sm:h-[50px] rounded-full bg-slate-800 border-2 border-slate-400 flex flex-col items-center justify-center shadow-lg cursor-pointer active:scale-95 transition-colors">
+                <span id="btnInteractIcon" class="text-base sm:text-lg leading-none">💬</span>
+                <span class="font-pixel text-[6px] text-slate-200 mt-0.5">AKSI</span>
+            </button>
+
+            <!-- Tombol Utama SERANG (Pedang) -->
+            <button onmousedown="performBasicAttack()" ontouchstart="performBasicAttack(); event.preventDefault();" class="absolute bottom-0 right-0 w-[56px] h-[56px] sm:w-[64px] sm:h-[64px] rounded-full bg-rose-600 hover:bg-rose-500 border-2 border-white flex flex-col items-center justify-center shadow-xl cursor-pointer active:scale-95">
+                <span class="text-xl sm:text-2xl leading-none">⚔️</span>
+                <span class="font-pixel text-[7px] text-white mt-0.5">TEBAS</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= JENDELA MODAL RPG ================= -->
+
+    <!-- 1. MODAL TOKO SENJATA & ARMOR -->
+    <div id="weaponShopModal" class="fixed inset-0 bg-black/80 z-40 hidden items-center justify-center p-3">
+        <div class="rpg-panel-gold w-full max-w-md p-3.5 sm:p-4 max-h-[85vh] flex flex-col">
+            <div class="flex justify-between items-center pb-2 mb-2.5 border-b-2 border-amber-700 shrink-0">
+                <div>
+                    <h2 class="font-pixel text-[10px] sm:text-xs text-amber-400">⚒️ TOKO PERLENGKAPAN</h2>
+                    <p class="font-vt text-base sm:text-lg text-slate-300 leading-none mt-1">Beli pedang, perisai & zirah!</p>
+                </div>
+                <button onclick="closeModals()" class="bg-rose-600 btn-retro px-2.5 py-1 font-pixel text-[10px] text-white cursor-pointer">X</button>
+            </div>
+
+            <div class="bg-slate-950 border border-amber-500 px-3 py-1.5 mb-3 flex justify-between items-center shrink-0">
+                <span class="font-vt text-base sm:text-lg text-slate-300">Gold Kamu:</span>
+                <span class="font-pixel text-[10px] sm:text-xs text-amber-400">🪙 <span id="shopGoldText">0</span> G</span>
+            </div>
+
+            <div id="weaponShopItems" class="space-y-2.5 overflow-y-auto pr-1 flex-1"></div>
+        </div>
+    </div>
+
+    <!-- 2. MODAL TOKO PENGEPUL (JUAL LOOT) -->
+    <div id="sellShopModal" class="fixed inset-0 bg-black/80 z-40 hidden items-center justify-center p-3">
+        <div class="rpg-panel w-full max-w-md p-3.5 sm:p-4 max-h-[85vh] flex flex-col">
+            <div class="flex justify-between items-center pb-2 mb-2.5 border-b-2 border-slate-600 shrink-0">
+                <div>
+                    <h2 class="font-pixel text-[10px] sm:text-xs text-emerald-400">💰 TOKO PENGEPUL LOOT</h2>
+                    <p class="font-vt text-base sm:text-lg text-slate-300 leading-none mt-1">Jual barang hasil membasmi monster!</p>
+                </div>
+                <button onclick="closeModals()" class="bg-rose-600 btn-retro px-2.5 py-1 font-pixel text-[10px] text-white cursor-pointer">X</button>
+            </div>
+
+            <div class="bg-slate-950 border border-emerald-500 px-3 py-1.5 mb-3 flex justify-between items-center shrink-0">
+                <span class="font-vt text-base sm:text-lg text-slate-300">Gold: <strong class="text-amber-400"><span id="sellGoldText">0</span> G</strong></span>
+                <button onclick="sellAllLoot()" class="bg-emerald-600 hover:bg-emerald-500 btn-retro px-2.5 py-1 font-pixel text-[8px] sm:text-[9px] text-white cursor-pointer">
+                    JUAL SEMUA
+                </button>
+            </div>
+
+            <div id="sellShopItems" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
+        </div>
+    </div>
+
+    <!-- 3. MODAL PENGINAPAN (INN) -->
+    <div id="innModal" class="fixed inset-0 bg-black/80 z-40 hidden items-center justify-center p-3">
+        <div class="rpg-panel w-full max-w-sm p-4 text-center">
+            <div class="text-3xl mb-2">🏨</div>
+            <h2 class="font-pixel text-[10px] sm:text-xs text-sky-300 mb-2">PENGINAPAN ELDORIA</h2>
+            <p class="font-vt text-lg sm:text-xl text-slate-200 leading-snug mb-3">
+                "Selamat datang Ksatria! Beristirahatlah agar tenaga HP dan Mana pulih sepenuhnya."
+            </p>
+            <div class="bg-slate-950 border border-slate-600 p-2.5 mb-4 font-vt text-base sm:text-lg space-y-1">
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Biaya Menginap:</span>
+                    <span class="text-amber-400">20 Gold (Gratis jika &lt;20G)</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Pemulihan:</span>
+                    <span class="text-emerald-400">100% HP & MP Penuh</span>
+                </div>
+            </div>
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeModals()" class="bg-slate-700 btn-retro px-3.5 py-1.5 font-pixel text-[9px] text-slate-200 cursor-pointer">
+                    BATAL
+                </button>
+                <button onclick="restAtInn()" class="bg-sky-600 hover:bg-sky-500 btn-retro px-3.5 py-1.5 font-pixel text-[9px] text-white cursor-pointer">
+                    🛏️ MENGINAP
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. MODAL TAS & PERLENGKAPAN (INVENTORY) -->
+    <div id="inventoryModal" class="fixed inset-0 bg-black/80 z-40 hidden items-center justify-center p-3">
+        <div class="rpg-panel w-full max-w-lg p-3.5 sm:p-4 max-h-[85vh] flex flex-col">
+            <div class="flex justify-between items-center pb-2 mb-2.5 border-b-2 border-slate-600 shrink-0">
+                <h2 class="font-pixel text-[10px] sm:text-xs text-amber-300">🎒 TAS & PERLENGKAPAN</h2>
+                <button onclick="closeModals()" class="bg-rose-600 btn-retro px-2.5 py-1 font-pixel text-[10px] text-white cursor-pointer">X</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto pr-1 flex-1">
+                <!-- Slot Perlengkapan Terpasang -->
+                <div class="bg-slate-950 border border-slate-700 p-2.5">
+                    <h3 class="font-pixel text-[8px] sm:text-[9px] text-amber-400 mb-2">PERLENGKAPAN DIPAKAI</h3>
+                    <div id="equippedList" class="space-y-1.5"></div>
+
+                    <div class="mt-2.5 pt-2 border-t border-slate-800 grid grid-cols-2 gap-2 font-vt text-base">
+                        <div class="bg-slate-900 px-2 py-1 border border-slate-700">
+                            <span class="text-slate-400 text-xs block">TOTAL SERANGAN</span>
+                            <strong id="invAtk" class="text-orange-400 text-lg">15 DMG</strong>
+                        </div>
+                        <div class="bg-slate-900 px-2 py-1 border border-slate-700">
+                            <span class="text-slate-400 text-xs block">TOTAL PERTAHANAN</span>
+                            <strong id="invDef" class="text-cyan-400 text-lg">2 ARMOR</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Isi Tas Looting & Cincin -->
+                <div class="bg-slate-950 border border-slate-700 p-2.5 flex flex-col">
+                    <h3 class="font-pixel text-[8px] sm:text-[9px] text-emerald-400 mb-2">ISI TAS LOOTING</h3>
+                    <div id="bagList" class="space-y-1.5 overflow-y-auto max-h-[200px] pr-1 flex-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. MODAL DIALOG WARGA (NPC) -->
+    <div id="npcModal" class="fixed inset-0 bg-black/50 z-40 hidden items-end justify-center p-3">
+        <div class="rpg-panel w-full max-w-md p-3.5 mb-28 sm:mb-10">
+            <div class="flex items-center gap-2.5 pb-1.5 mb-2 border-b border-slate-700">
+                <div id="npcIcon" class="w-9 h-9 bg-amber-500 border border-white flex items-center justify-center text-lg shrink-0">🧑</div>
+                <div>
+                    <h3 id="npcTitle" class="font-pixel text-[9px] sm:text-[10px] text-amber-300">Warga Eldoria</h3>
+                    <span class="font-vt text-sm text-slate-400">Penduduk Kota</span>
+                </div>
+            </div>
+            <p id="npcMessage" class="font-vt text-lg sm:text-xl text-white leading-snug mb-3">
+                Selamat datang di Kota Eldoria!
+            </p>
+            <div class="flex justify-end">
+                <button onclick="closeModals()" class="bg-amber-500 btn-retro px-3.5 py-1 font-pixel text-[9px] text-slate-950 cursor-pointer">
+                    TUTUP ▶
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. MODAL PANDUAN SINGKAT -->
+    <div id="helpModal" class="fixed inset-0 bg-black/85 z-50 hidden items-center justify-center p-3">
+        <div class="rpg-panel w-full max-w-md p-3.5 sm:p-4 max-h-[85vh] flex flex-col">
+            <div class="flex justify-between items-center pb-2 mb-2.5 border-b-2 border-slate-600 shrink-0">
+                <h2 class="font-pixel text-[10px] sm:text-xs text-amber-400">📜 PANDUAN KSATRIA</h2>
+                <button onclick="closeModals()" class="bg-rose-600 btn-retro px-2.5 py-1 font-pixel text-[10px] text-white cursor-pointer">X</button>
+            </div>
+            <div class="space-y-2 font-vt text-base sm:text-lg text-slate-200 overflow-y-auto pr-1 flex-1 leading-snug">
+                <p><strong class="text-amber-300">🎮 Gerak & Serang:</strong> Gunakan D-Pad Kiri (atau WASD/Panah) dan tombol TEBAS (atau Spasi).</p>
+                <p><strong class="text-rose-400">⚒️ Toko Perlengkapan (Timur Laut):</strong> Beli Pedang (100G), Perisai (300G), & Armor Zirah (500G).</p>
+                <p><strong class="text-emerald-400">💰 Toko Pengepul (Barat Daya):</strong> Jual hasil lootingan monster menjadi Gold.</p>
+                <p><strong class="text-sky-400">🏨 Penginapan (Barat Laut):</strong> Tempat menginap untuk memulihkan 100% HP & MP.</p>
+                <p><strong class="text-purple-400">💍 Looting Cincin Langka:</strong> Monster menjatuhkan <em>Cincin Kekuatan (+50 DMG)</em> & <em>Cincin Pelindung (+50 ARMOR)</em>. Pasang di menu TAS!</p>
+                <p><strong class="text-cyan-400">🌪️ Skill Level:</strong> Naikkan level untuk membuka Tebasan Angin (Lv.2), Ledakan AOE (Lv.3), & Amukan Badai (Lv.4).</p>
+            </div>
+            <div class="mt-3 text-right shrink-0">
+                <button onclick="closeModals()" class="bg-amber-500 btn-retro px-4 py-1.5 font-pixel text-[9px] text-slate-950 cursor-pointer">MULAI PETUALANGAN!</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. INISIALISASI CANVAS & PROPORSI PIXEL ART YANG TAJAM (ANTI-GEPENG)
+        // =========================================================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Resolusi logis mengikuti aspek rasio layar sebenarnya dibagi PIXEL_ZOOM
+        // Sehingga ukuran karakter, monster & rumah selalu proporsional & tidak gepeng!
+        let viewW = 360;
+        let viewH = 640;
+
+        function resizeCanvas() {
+            const screenW = window.innerWidth;
+            const screenH = window.innerHeight;
+            // Skala piksel optimal: 2 di HP agar area pandang luas, 3 di layar lebar/PC
+            const pixelZoom = screenW < 640 ? 2 : 3;
+
+            viewW = Math.floor(screenW / pixelZoom);
+            viewH = Math.floor(screenH / pixelZoom);
+
+            canvas.width = viewW;
+            canvas.height = viewH;
+            ctx.imageSmoothingEnabled = false;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // =========================================================================
+        // 2. AUDIO CHIPTUNE RETRO 8-BIT (WEB AUDIO API)
+        // =========================================================================
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function toggleAudio() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('btnSound');
+            btn.textContent = soundEnabled ? '🔊' : '🔇';
+            btn.className = `rpg-panel btn-retro px-2 py-1 font-pixel text-[8px] cursor-pointer ${soundEnabled ? 'text-emerald-300' : 'text-slate-500'}`;
+        }
+
+        function playTone(freq, type = 'square', duration = 0.1, vol = 0.06, slideTo = null) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+                }
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 3. DATA ITEM, TOKO PERLENGKAPAN, LOOT & CINCIN LANGKA
+        // =========================================================================
+        const SHOP_GEAR = [
+            {
+                id: 'sword_100',
+                name: 'Pedang Besi Tempa',
+                type: 'weapon',
+                price: 100,
+                dmgBonus: 22,
+                armorBonus: 0,
+                icon: '🗡️',
+                desc: '+22 Attack Power'
+            },
+            {
+                id: 'shield_300',
+                name: 'Perisai Baja Ksatria',
+                type: 'shield',
+                price: 300,
+                dmgBonus: 5,
+                armorBonus: 20,
+                icon: '🛡️',
+                desc: '+20 Armor & +5 Attack'
+            },
+            {
+                id: 'armor_500',
+                name: 'Armor Zirah Kerajaan',
+                type: 'armor',
+                price: 500,
+                dmgBonus: 10,
+                armorBonus: 35,
+                icon: '🦺',
+                desc: '+35 Armor & +10 Attack'
+            }
+        ];
+
+        const LOOT_ITEMS = {
+            slime_gel: { name: 'Gel Slime', type: 'material', sellPrice: 18, icon: '💧', desc: 'Bahan ramuan dari Slime.' },
+            goblin_fang: { name: 'Taring Goblin', type: 'material', sellPrice: 35, icon: '🦷', desc: 'Taring tajam milik Goblin.' },
+            wolf_pelt: { name: 'Kulit Serigala', type: 'material', sellPrice: 60, icon: '🐺', desc: 'Bulu tebal serigala malam.' },
+            golem_core: { name: 'Inti Kristal Golem', type: 'material', sellPrice: 120, icon: '💎', desc: 'Batu energi murni Golem.' },
+            ring_power: {
+                name: 'Cincin Kekuatan',
+                type: 'ring',
+                sellPrice: 250,
+                dmgBonus: 50,
+                armorBonus: 0,
+                icon: '💍',
+                desc: 'Artefak Langka: +50 DAMAGE!'
+            },
+            ring_guardian: {
+                name: 'Cincin Pelindung',
+                type: 'ring',
+                sellPrice: 250,
+                dmgBonus: 0,
+                armorBonus: 50,
+                icon: '🧿',
+                desc: 'Artefak Langka: +50 ARMOR!'
+            }
+        };
+
+        // =========================================================================
+        // 4. STATUS PEMAIN (MC) & SISTEM LEVEL / SKILL
+        // =========================================================================
+        const player = {
+            x: 1100,
+            y: 1100,
+            radius: 10,
+            speed: 115,
+            dirX: 0,
+            dirY: 1,
+            animTimer: 0,
+            animFrame: 0,
+
+            level: 1,
+            exp: 0,
+            nextExp: 100,
+            hp: 120,
+            maxHp: 120,
+            mp: 60,
+            maxMp: 60,
+            baseDmg: 15,
+            baseArmor: 2,
+            gold: 150, // Modal awal cukup untuk langsung mencoba membeli Pedang (100G)
+
+            attackCooldown: 0,
+            attackSwingTimer: 0,
+            invulnTimer: 0,
+            skillCd: { 1: 0, 2: 0, 3: 0 },
+
+            equipped: {
+                weapon: null,
+                shield: null,
+                armor: null,
+                ring: null
+            },
+            bag: []
+        };
+
+        function getStats() {
+            let dmg = player.baseDmg + (player.level - 1) * 5;
+            let armor = player.baseArmor + (player.level - 1) * 2;
+            ['weapon', 'shield', 'armor', 'ring'].forEach(slot => {
+                const item = player.equipped[slot];
+                if (item) {
+                    dmg += item.dmgBonus || 0;
+                    armor += item.armorBonus || 0;
+                }
+            });
+            return { dmg, armor };
+        }
+
+        function addExp(amount) {
+            player.exp += amount;
+            while (player.exp >= player.nextExp) {
+                player.exp -= player.nextExp;
+                player.level++;
+                player.nextExp = Math.floor(player.nextExp * 1.45);
+                player.maxHp += 30;
+                player.hp = player.maxHp;
+                player.maxMp += 15;
+                player.mp = player.maxMp;
+
+                playTone(523, 'square', 0.1, 0.08);
+                setTimeout(() => playTone(659, 'square', 0.1, 0.08), 90);
+                setTimeout(() => playTone(784, 'square', 0.2, 0.08), 180);
+
+                spawnEffectRing(player.x, player.y, '#fbbf24', 55);
+                let skillUnlockMsg = '';
+                if (player.level === 2) skillUnlockMsg = ' | Skill Baru: Tebasan Angin!';
+                if (player.level === 3) skillUnlockMsg = ' | Skill Baru: Ledakan AOE!';
+                if (player.level === 4) skillUnlockMsg = ' | Skill Baru: Amukan Badai!';
+                toast(`🎉 NAIK LEVEL ${player.level}!${skillUnlockMsg}`, 'border-amber-400');
+            }
+            updateHUD();
+        }
+
+        function addItemToBag(itemId, qty = 1) {
+            const existing = player.bag.find(i => i.itemId === itemId);
+            if (existing) {
+                existing.qty += qty;
+            } else {
+                player.bag.push({ itemId, qty });
+            }
+            updateHUD();
+        }
+
+        // =========================================================================
+        // 5. DUNIA GAME, KOTA ELDORIA, TOKO, PENGINAPAN & RUMAH WARGA
+        // =========================================================================
+        const WORLD_SIZE = 2200;
+        const TOWN_BOUNDS = { minX: 640, maxX: 1560, minY: 640, maxY: 1560 };
+
+        // Daftar Bangunan di Kota Eldoria (Toko, Penginapan, dan 7 Rumah Warga)
+        const buildings = [
+            // 3 Bangunan Utama Fungsional
+            {
+                id: 'shop_weapon',
+                type: 'weapon_shop',
+                label: 'TOKO SENJATA',
+                x: 1260, y: 740, w: 150, h: 105,
+                roofColor: '#b91c1c', roofTrim: '#7f1d1d', wallColor: '#e2e8f0',
+                doorX: 1335, doorY: 845,
+                icon: '⚔️'
+            },
+            {
+                id: 'shop_sell',
+                type: 'sell_shop',
+                label: 'TOKO PENGEPUL',
+                x: 730, y: 1280, w: 150, h: 105,
+                roofColor: '#047857', roofTrim: '#064e3b', wallColor: '#fef3c7',
+                doorX: 805, doorY: 1385,
+                icon: '💰'
+            },
+            {
+                id: 'building_inn',
+                type: 'inn',
+                label: 'PENGINAPAN',
+                x: 730, y: 740, w: 160, h: 110,
+                roofColor: '#1d4ed8', roofTrim: '#1e3a8a', wallColor: '#f1f5f9',
+                doorX: 810, doorY: 850,
+                icon: '🏨'
+            },
+            // 7 Rumah Warga untuk membuat kota terasa hidup dan luas
+            {
+                id: 'house_1', type: 'house', label: 'Rumah Warga',
+                x: 960, y: 730, w: 110, h: 85,
+                roofColor: '#9a3412', roofTrim: '#7c2d12', wallColor: '#fde68a',
+                doorX: 1015, doorY: 815, icon: '🏠'
+            },
+            {
+                id: 'house_2', type: 'house', label: 'Rumah Warga',
+                x: 1110, y: 730, w: 110, h: 85,
+                roofColor: '#6d28d9', roofTrim: '#4c1d95', wallColor: '#e2e8f0',
+                doorX: 1165, doorY: 815, icon: '🏠'
+            },
+            {
+                id: 'house_3', type: 'house', label: 'Rumah Warga',
+                x: 720, y: 940, w: 115, h: 85,
+                roofColor: '#b45309', roofTrim: '#78350f', wallColor: '#fef3c7',
+                doorX: 777, doorY: 1025, icon: '🏠'
+            },
+            {
+                id: 'house_4', type: 'house', label: 'Rumah Warga',
+                x: 720, y: 1100, w: 115, h: 85,
+                roofColor: '#be123c', roofTrim: '#881337', wallColor: '#f8fafc',
+                doorX: 777, doorY: 1185, icon: '🏠'
+            },
+            {
+                id: 'house_5', type: 'house', label: 'Rumah Warga',
+                x: 1320, y: 940, w: 115, h: 85,
+                roofColor: '#0f766e', roofTrim: '#115e59', wallColor: '#fef3c7',
+                doorX: 1377, doorY: 1025, icon: '🏠'
+            },
+            {
+                id: 'house_6', type: 'house', label: 'Rumah Warga',
+                x: 1320, y: 1110, w: 115, h: 85,
+                roofColor: '#4338ca', roofTrim: '#312e81', wallColor: '#e2e8f0',
+                doorX: 1377, doorY: 1195, icon: '🏠'
+            },
+            {
+                id: 'house_7', type: 'house', label: 'Rumah Pandai Besi',
+                x: 1270, y: 1290, w: 135, h: 95,
+                roofColor: '#991b1b', roofTrim: '#450a0a', wallColor: '#cbd5e1',
+                doorX: 1337, doorY: 1385, icon: '🏠'
+            }
+        ];
+
+        // NPC Warga Kota
+        const npcs = [
+            {
+                name: 'Kepala Desa Brama',
+                x: 1060, y: 1040,
+                color: '#f59e0b',
+                dialog: 'Selamat datang di Kota Eldoria! Kunjungi Toko Senjata di Timur Laut untuk membeli Pedang (100G), Perisai (300G), dan Armor (500G).'
+            },
+            {
+                name: 'Sari Penjaga Penginapan',
+                x: 845, y: 880,
+                color: '#38bdf8',
+                dialog: 'Jika HP dan Mana menipis setelah bertarung melawan monster di luar kota, masuklah ke Penginapan untuk beristirahat!'
+            },
+            {
+                name: 'Raka Pemburu Monster',
+                x: 1220, y: 1140,
+                color: '#a855f7',
+                dialog: 'Hati-hati di hutan luar gerbang! Serigala dan Golem terkadang menjatuhkan Cincin Kekuatan (+50 DMG) dan Cincin Pelindung (+50 ARMOR).'
+            },
+            {
+                name: 'Warga Darto',
+                x: 920, y: 1330,
+                color: '#10b981',
+                dialog: 'Semua Gel Slime dan Taring Goblin bisa kamu jual langsung di Toko Pengepul di Barat Daya kota ini!'
+            }
+        ];
+
+        // Pohon Hutan di Luar Kota
+        const trees = [];
+        for (let i = 0; i < 120; i++) {
+            const tx = 80 + Math.random() * (WORLD_SIZE - 160);
+            const ty = 80 + Math.random() * (WORLD_SIZE - 160);
+            // Jangan taruh pohon di dalam kota atau di jalan utama
+            const inTown = tx > TOWN_BOUNDS.minX - 60 && tx < TOWN_BOUNDS.maxX + 60 &&
+                           ty > TOWN_BOUNDS.minY - 60 && ty < TOWN_BOUNDS.maxY + 60;
+            const onRoad = (Math.abs(tx - 1100) < 75) || (Math.abs(ty - 1100) < 75);
+            if (!inTown && !onRoad) {
+                trees.push({ x: tx, y: ty, radius: 14 });
+            }
+        }
+
+        // =========================================================================
+        // 6. MONSTER, LOOTING DI TANAH, PROYEKTIL SKILL & EFEK VISUAL
+        // =========================================================================
+        const MONSTER_TYPES = [
+            {
+                id: 'slime', name: 'Slime Hijau',
+                hp: 45, dmg: 8, exp: 25, gold: [12, 22],
+                speed: 48, radius: 10, color: '#22c55e',
+                loot: 'slime_gel', ringChance: 0.08
+            },
+            {
+                id: 'goblin', name: 'Goblin Hutan',
+                hp: 85, dmg: 15, exp: 48, gold: [24, 42],
+                speed: 68, radius: 11, color: '#ef4444',
+                loot: 'goblin_fang', ringChance: 0.14
+            },
+            {
+                id: 'wolf', name: 'Serigala Malam',
+                hp: 135, dmg: 24, exp: 80, gold: [40, 65],
+                speed: 92, radius: 12, color: '#6366f1',
+                loot: 'wolf_pelt', ringChance: 0.22
+            },
+            {
+                id: 'golem', name: 'Golem Batu',
+                hp: 250, dmg: 36, exp: 150, gold: [80, 130],
+                speed: 40, radius: 15, color: '#a855f7',
+                loot: 'golem_core', ringChance: 0.35
+            }
+        ];
+
+        let monsters = [];
+        let groundDrops = [];
+        let projectiles = [];
+        let effects = [];
+        let floatingTexts = [];
+
+        function spawnMonster() {
+            let mx, my, tries = 0;
+            do {
+                mx = 100 + Math.random() * (WORLD_SIZE - 200);
+                my = 100 + Math.random() * (WORLD_SIZE - 200);
+                tries++;
+            } while (
+                (mx > TOWN_BOUNDS.minX - 80 && mx < TOWN_BOUNDS.maxX + 80 &&
+                 my > TOWN_BOUNDS.minY - 80 && my < TOWN_BOUNDS.maxY + 80) && tries < 30
+            );
+
+            // Pilih tipe monster berdasarkan jarak dari kota
+            const distFromCenter = Math.hypot(mx - 1100, my - 1100);
+            let typeIdx = 0;
+            if (distFromCenter > 880) typeIdx = Math.random() < 0.45 ? 3 : 2;
+            else if (distFromCenter > 720) typeIdx = Math.random() < 0.5 ? 2 : 1;
+            else typeIdx = Math.random() < 0.65 ? 0 : 1;
+
+            const tpl = MONSTER_TYPES[typeIdx];
+            monsters.push({
+                ...tpl,
+                x: mx,
+                y: my,
+                spawnX: mx,
+                spawnY: my,
+                maxHp: tpl.hp,
+                hitFlash: 0,
+                atkCd: 0,
+                wanderAngle: Math.random() * Math.PI * 2,
+                wanderTimer: 1 + Math.random() * 2
+            });
+        }
+
+        for (let i = 0; i < 28; i++) spawnMonster();
+
+        function spawnFloatingText(x, y, text, color = '#ffffff') {
+            floatingTexts.push({ x, y, text, color, life: 0.9 });
+        }
+
+        function spawnEffectRing(x, y, color, maxR) {
+            effects.push({ x, y, color, r: 6, maxR, life: 0.35, maxLife: 0.35 });
+        }
+
+        // =========================================================================
+        // 7. PERTEMPURAN: SERANGAN DASAR & 3 SKILL LEVEL (ANGIN, AOE, BADAI)
+        // =========================================================================
+        function performBasicAttack() {
+            if (isAnyModalOpen()) return;
+            if (player.attackCooldown > 0) return;
+
+            player.attackCooldown = 0.32;
+            player.attackSwingTimer = 0.2;
+            playTone(320, 'sawtooth', 0.08, 0.06, 120);
+
+            const stats = getStats();
+            const reach = 38;
+            const hitX = player.x + player.dirX * 22;
+            const hitY = player.y + player.dirY * 22;
+
+            let hitCount = 0;
+            monsters.forEach(m => {
+                if (Math.hypot(m.x - hitX, m.y - hitY) <= reach + m.radius) {
+                    damageMonster(m, stats.dmg);
+                    hitCount++;
+                }
+            });
+            if (hitCount > 0) playTone(160, 'square', 0.09, 0.07, 70);
+        }
+
+        function activateSkill(skillNum) {
+            if (isAnyModalOpen()) return;
+            const reqLevel = skillNum + 1; // Skill 1 = Lv.2, Skill 2 = Lv.3, Skill 3 = Lv.4
+            if (player.level < reqLevel) {
+                toast(`🔒 Butuh Level ${reqLevel} untuk membuka skill ini!`, 'border-rose-400');
+                return;
+            }
+            if (player.skillCd[skillNum] > 0) return;
+
+            const stats = getStats();
+
+            if (skillNum === 1) {
+                // SKILL 1: TEBASAN ANGIN (Projectile menembus musuh)
+                if (player.mp < 12) { toast('⚠️ Mana (MP) tidak cukup!', 'border-sky-400'); return; }
+                player.mp -= 12;
+                player.skillCd[1] = 2.5;
+                playTone(550, 'sine', 0.2, 0.07, 220);
+
+                projectiles.push({
+                    type: 'wind',
+                    x: player.x + player.dirX * 16,
+                    y: player.y + player.dirY * 16,
+                    vx: player.dirX * 260,
+                    vy: player.dirY * 260,
+                    radius: 16,
+                    dmg: Math.round(stats.dmg * 1.6),
+                    life: 0.9,
+                    hitIds: new Set()
+                });
+                spawnFloatingText(player.x, player.y - 16, 'TEBASAN ANGIN!', '#38bdf8');
+            } else if (skillNum === 2) {
+                // SKILL 2: LEDAKAN AOE (Gelombang kejut melingkar di sekitar Ksatria)
+                if (player.mp < 22) { toast('⚠️ Mana (MP) tidak cukup!', 'border-sky-400'); return; }
+                player.mp -= 22;
+                player.skillCd[2] = 4.5;
+                playTone(180, 'sawtooth', 0.3, 0.09, 55);
+
+                const aoeRadius = 85;
+                spawnEffectRing(player.x, player.y, '#fb923c', aoeRadius);
+                spawnFloatingText(player.x, player.y - 18, 'LEDAKAN AOE!', '#fb923c');
+
+                monsters.forEach(m => {
+                    if (Math.hypot(m.x - player.x, m.y - player.y) <= aoeRadius + m.radius) {
+                        damageMonster(m, Math.round(stats.dmg * 2.1));
+                    }
+                });
+            } else if (skillNum === 3) {
+                // SKILL 3: AMUKAN BADAI (3 Gelombang angin + ledakan petir area luas)
+                if (player.mp < 35) { toast('⚠️ Mana (MP) tidak cukup!', 'border-sky-400'); return; }
+                player.mp -= 35;
+                player.skillCd[3] = 7.0;
+                playTone(720, 'square', 0.35, 0.08, 110);
+
+                spawnEffectRing(player.x, player.y, '#c084fc', 110);
+                spawnFloatingText(player.x, player.y - 20, 'AMUKAN BADAI!', '#e879f9');
+
+                const baseAngle = Math.atan2(player.dirY, player.dirX);
+                [-0.35, 0, 0.35].forEach(offset => {
+                    const ang = baseAngle + offset;
+                    projectiles.push({
+                        type: 'storm',
+                        x: player.x,
+                        y: player.y,
+                        vx: Math.cos(ang) * 290,
+                        vy: Math.sin(ang) * 290,
+                        radius: 18,
+                        dmg: Math.round(stats.dmg * 2.4),
+                        life: 1.0,
+                        hitIds: new Set()
+                    });
+                });
+
+                monsters.forEach(m => {
+                    if (Math.hypot(m.x - player.x, m.y - player.y) <= 110 + m.radius) {
+                        damageMonster(m, Math.round(stats.dmg * 1.8));
+                    }
+                });
+            }
+            updateHUD();
+        }
+
+        function damageMonster(m, rawDmg) {
+            const finalDmg = Math.max(1, Math.round(rawDmg * (0.9 + Math.random() * 0.2)));
+            m.hp -= finalDmg;
+            m.hitFlash = 0.14;
+            spawnFloatingText(m.x, m.y - 12, `-${finalDmg}`, '#fde047');
+
+            // Knockback ringan
+            const ang = Math.atan2(m.y - player.y, m.x - player.x);
+            m.x += Math.cos(ang) * 10;
+            m.y += Math.sin(ang) * 10;
+
+            if (m.hp <= 0) {
+                killMonster(m);
+            }
+        }
+
+        function killMonster(m) {
+            const goldGain = m.gold[0] + Math.floor(Math.random() * (m.gold[1] - m.gold[0] + 1));
+            player.gold += goldGain;
+            addExp(m.exp);
+
+            spawnEffectRing(m.x, m.y, m.color, 26);
+            spawnFloatingText(m.x, m.y - 22, `+${goldGain}G +${m.exp}EXP`, '#4ade80');
+
+            // Drop material jualan
+            groundDrops.push({
+                x: m.x - 6,
+                y: m.y,
+                itemId: m.loot,
+                bob: Math.random() * Math.PI * 2
+            });
+
+            // Drop langka Cincin Kekuatan (+50 DMG) atau Cincin Pelindung (+50 ARMOR)
+            if (Math.random() < m.ringChance) {
+                const ringId = Math.random() < 0.5 ? 'ring_power' : 'ring_guardian';
+                groundDrops.push({
+                    x: m.x + 8,
+                    y: m.y + 4,
+                    itemId: ringId,
+                    bob: 0
+                });
+                toast(`✨ DROP LANGKA! ${LOOT_ITEMS[ringId].name} jatuh di tanah!`, 'border-purple-400');
+            }
+
+            monsters = monsters.filter(item => item !== m);
+            setTimeout(spawnMonster, 4000);
+            updateHUD();
+        }
+
+        // =========================================================================
+        // 8. INTERAKSI DENGAN TOKO, PENGINAPAN & WARGA KOTA
+        // =========================================================================
+        function getNearbyInteractable() {
+            // Cek bangunan (Toko & Penginapan)
+            for (const b of buildings) {
+                if (b.type === 'house') continue;
+                const d = Math.hypot(player.x - b.doorX, player.y - b.doorY);
+                if (d < 42) {
+                    return { kind: 'building', data: b };
+                }
+            }
+            // Cek NPC Warga
+            for (const n of npcs) {
+                const d = Math.hypot(player.x - n.x, player.y - n.y);
+                if (d < 36) {
+                    return { kind: 'npc', data: n };
+                }
+            }
+            return null;
+        }
+
+        function handleInteraction() {
+            if (isAnyModalOpen()) return;
+            const target = getNearbyInteractable();
+            if (!target) {
+                toast('ℹ️ Dekati pintu Toko, Penginapan, atau Warga untuk berinteraksi.', 'border-slate-400');
+                return;
+            }
+
+            playTone(440, 'triangle', 0.08, 0.06);
+
+            if (target.kind === 'building') {
+                const b = target.data;
+                if (b.type === 'weapon_shop') openWeaponShop();
+                else if (b.type === 'sell_shop') openSellShop();
+                else if (b.type === 'inn') openModal('innModal');
+            } else if (target.kind === 'npc') {
+                document.getElementById('npcTitle').textContent = target.data.name;
+                document.getElementById('npcMessage').textContent = `"${target.data.dialog}"`;
+                openModal('npcModal');
+            }
+        }
+
+        // =========================================================================
+        // 9. LOGIKA MODAL TOKO, PENGEPUL, PENGINAPAN & TAS
+        // =========================================================================
+        function openWeaponShop() {
+            document.getElementById('shopGoldText').textContent = player.gold;
+            const list = document.getElementById('weaponShopItems');
+            list.innerHTML = '';
+
+            SHOP_GEAR.forEach(item => {
+                const isEquipped = player.equipped[item.type]?.id === item.id;
+                const canBuy = player.gold >= item.price;
+
+                const row = document.createElement('div');
+                row.className = 'bg-slate-950 border border-slate-700 p-2.5 flex items-center justify-between gap-2';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-10 h-10 bg-slate-900 border border-amber-500 flex items-center justify-center text-xl shrink-0">
+                            ${item.icon}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="font-pixel text-[9px] sm:text-[10px] text-white truncate">${item.name}</div>
+                            <div class="font-vt text-base text-emerald-300 leading-tight">${item.desc}</div>
+                            <div class="font-pixel text-[8px] text-amber-400 mt-0.5">🪙 ${item.price} Gold</div>
+                        </div>
+                    </div>
+                    <div class="shrink-0">
+                        ${isEquipped
+                            ? `<span class="px-2.5 py-1 bg-emerald-900 border border-emerald-400 font-pixel text-[8px] text-emerald-300">DIPAKAI</span>`
+                            : `<button onclick="buyGear('${item.id}')" class="px-3 py-1.5 btn-retro font-pixel text-[8px] sm:text-[9px] cursor-pointer ${canBuy ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500'}">
+                                BELI
+                               </button>`
+                        }
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+
+            openModal('weaponShopModal');
+        }
+
+        function buyGear(gearId) {
+            const item = SHOP_GEAR.find(g => g.id === gearId);
+            if (!item) return;
+            if (player.gold < item.price) {
+                toast('❌ Gold tidak mencukupi!', 'border-rose-400');
+                return;
+            }
+            player.gold -= item.price;
+            player.equipped[item.type] = item;
+            playTone(660, 'square', 0.12, 0.07);
+            toast(`✅ Berhasil membeli & memakai ${item.name}!`, 'border-amber-400');
+            updateHUD();
+            openWeaponShop();
+        }
+
+        function openSellShop() {
+            document.getElementById('sellGoldText').textContent = player.gold;
+            const list = document.getElementById('sellShopItems');
+            list.innerHTML = '';
+
+            if (player.bag.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-6 font-vt text-lg text-slate-400">
+                        Tas looting kosong. Basmi monster di luar kota untuk mendapatkan barang!
+                    </div>
+                `;
+            } else {
+                player.bag.forEach(entry => {
+                    const info = LOOT_ITEMS[entry.itemId];
+                    if (!info) return;
+                    const totalGold = info.sellPrice * entry.qty;
+
+                    const row = document.createElement('div');
+                    row.className = 'bg-slate-950 border border-slate-700 p-2.5 flex items-center justify-between gap-2';
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-9 h-9 bg-slate-900 border border-slate-600 flex items-center justify-center text-lg shrink-0">
+                                ${info.icon}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="font-pixel text-[8px] sm:text-[9px] text-white truncate">${info.name} <span class="text-amber-400">x${entry.qty}</span></div>
+                                <div class="font-vt text-sm text-slate-400">Harga satuan: 🪙 ${info.sellPrice} G</div>
+                            </div>
+                        </div>
+                        <button onclick="sellItemStack('${entry.itemId}')" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 btn-retro font-pixel text-[8px] text-white cursor-pointer shrink-0">
+                            JUAL +${totalGold}G
+                        </button>
+                    `;
+                    list.appendChild(row);
+                });
+            }
+            openModal('sellShopModal');
+        }
+
+        function sellItemStack(itemId) {
+            const idx = player.bag.findIndex(i => i.itemId === itemId);
+            if (idx === -1) return;
+            const entry = player.bag[idx];
+            const info = LOOT_ITEMS[itemId];
+            const gain = info.sellPrice * entry.qty;
+
+            player.gold += gain;
+            player.bag.splice(idx, 1);
+            playTone(580, 'triangle', 0.1, 0.07);
+            toast(`💰 Terjual ${info.name} (+${gain} Gold)!`, 'border-emerald-400');
+            updateHUD();
+            openSellShop();
+        }
+
+        function sellAllLoot() {
+            if (player.bag.length === 0) {
+                toast('ℹ️ Tidak ada barang di tas untuk dijual.', 'border-slate-400');
+                return;
+            }
+            let totalGain = 0;
+            // Jual semua barang (kecuali jika ingin menyisakan cincin, pemain bisa pakai dulu di Tas)
+            player.bag.forEach(entry => {
+                const info = LOOT_ITEMS[entry.itemId];
+                if (info) totalGain += info.sellPrice * entry.qty;
+            });
+            player.bag = [];
+            player.gold += totalGain;
+            playTone(720, 'triangle', 0.15, 0.08);
+            toast(`💰 Semua barang terjual! Total +${totalGain} Gold!`, 'border-emerald-400');
+            updateHUD();
+            openSellShop();
+        }
+
+        function restAtInn() {
+            const cost = player.gold >= 20 ? 20 : 0;
+            player.gold -= cost;
+            player.hp = player.maxHp;
+            player.mp = player.maxMp;
+            closeModals();
+
+            playTone(440, 'sine', 0.15, 0.07);
+            setTimeout(() => playTone(554, 'sine', 0.15, 0.07), 140);
+            setTimeout(() => playTone(659, 'sine', 0.25, 0.07), 280);
+
+            spawnEffectRing(player.x, player.y, '#38bdf8', 45);
+            toast('✨ HP & Mana pulih 100%! Selamat bertualang kembali!', 'border-sky-400');
+            updateHUD();
+        }
+
+        function openInventory() {
+            const eqList = document.getElementById('equippedList');
+            const slots = [
+                { key: 'weapon', label: 'SENJATA', empty: '🗡️' },
+                { key: 'shield', label: 'PERISAI', empty: '🛡️' },
+                { key: 'armor', label: 'ZIRAH', empty: '🦺' },
+                { key: 'ring', label: 'CINCIN', empty: '💍' }
+            ];
+
+            eqList.innerHTML = slots.map(s => {
+                const item = player.equipped[s.key];
+                return `
+                    <div class="bg-slate-900 border ${item ? 'border-amber-400' : 'border-slate-700'} px-2.5 py-1.5 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-base">${item ? item.icon : s.empty}</span>
+                            <div class="min-w-0">
+                                <div class="font-pixel text-[7px] text-slate-400">${s.label}</div>
+                                <div class="font-vt text-base leading-none truncate ${item ? 'text-amber-300' : 'text-slate-500'}">
+                                    ${item ? item.name : 'Kosong'}
+                                </div>
+                            </div>
+                        </div>
+                        ${item ? `<span class="font-vt text-sm text-emerald-400 shrink-0">${item.dmgBonus ? `+${item.dmgBonus}ATK ` : ''}${item.armorBonus ? `+${item.armorBonus}DEF` : ''}</span>` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            const stats = getStats();
+            document.getElementById('invAtk').textContent = `${stats.dmg} DMG`;
+            document.getElementById('invDef').textContent = `${stats.armor} ARMOR`;
+
+            const bagList = document.getElementById('bagList');
+            if (player.bag.length === 0) {
+                bagList.innerHTML = `<div class="text-center py-6 font-vt text-base text-slate-500">Tas masih kosong.</div>`;
+            } else {
+                bagList.innerHTML = player.bag.map(entry => {
+                    const info = LOOT_ITEMS[entry.itemId];
+                    const isRing = info.type === 'ring';
+                    return `
+                        <div class="bg-slate-900 border ${isRing ? 'border-purple-400' : 'border-slate-700'} p-2 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-base shrink-0">${info.icon}</span>
+                                <div class="min-w-0">
+                                    <div class="font-pixel text-[8px] text-white truncate">${info.name} <span class="text-amber-400">x${entry.qty}</span></div>
+                                    <div class="font-vt text-sm text-slate-300 leading-tight">${info.desc}</div>
+                                </div>
+                            </div>
+                            ${isRing ? `<button onclick="equipRing('${entry.itemId}')" class="px-2 py-1 bg-purple-600 hover:bg-purple-500 btn-retro font-pixel text-[7px] text-white shrink-0 cursor-pointer">PAKAI</button>` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            openModal('inventoryModal');
+        }
+
+        function equipRing(itemId) {
+            const idx = player.bag.findIndex(i => i.itemId === itemId);
+            if (idx === -1) return;
+
+            // Kembalikan cincin lama ke tas jika ada
+            if (player.equipped.ring) {
+                addItemToBag(player.equipped.ring.id, 1);
+            }
+
+            const info = LOOT_ITEMS[itemId];
+            player.equipped.ring = { id: itemId, ...info };
+
+            player.bag[idx].qty -= 1;
+            if (player.bag[idx].qty <= 0) player.bag.splice(idx, 1);
+
+            playTone(620, 'square', 0.12, 0.07);
+            toast(`💍 Memasang ${info.name}!`, 'border-purple-400');
+            updateHUD();
+            openInventory();
+        }
+
+        function openModal(id) {
+            closeModals();
+            const el = document.getElementById(id);
+            if (el) {
+                el.classList.remove('hidden');
+                el.classList.add('flex');
+            }
+        }
+
+        function closeModals() {
+            ['weaponShopModal', 'sellShopModal', 'innModal', 'inventoryModal', 'npcModal', 'helpModal'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                }
+            });
+        }
+
+        function isAnyModalOpen() {
+            return ['weaponShopModal', 'sellShopModal', 'innModal', 'inventoryModal', 'npcModal', 'helpModal'].some(id => {
+                const el = document.getElementById(id);
+                return el && !el.classList.contains('hidden');
+            });
+        }
+
+        function toast(msg, borderColor = 'border-amber-400') {
+            const area = document.getElementById('toastArea');
+            const box = document.createElement('div');
+            box.className = `rpg-panel border-2 ${borderColor} px-3 py-1.5 font-vt text-base sm:text-lg text-white text-center shadow-lg transition-all duration-200`;
+            box.textContent = msg;
+            area.appendChild(box);
+            setTimeout(() => {
+                box.style.opacity = '0';
+                box.style.transform = 'translateY(-6px)';
+                setTimeout(() => box.remove(), 220);
+            }, 2400);
+        }
+
+        // =========================================================================
+        // 10. KONTROL GERAK (KEYBOARD WASD/PANAH + D-PAD SENTUH)
+        // =========================================================================
+        const keys = {};
+        window.addEventListener('keydown', e => {
+            keys[e.key.toLowerCase()] = true;
+            if (e.code === 'Space') { e.preventDefault(); performBasicAttack(); }
+            if (e.key.toLowerCase() === 'e') handleInteraction();
+            if (e.key === '1') activateSkill(1);
+            if (e.key === '2') activateSkill(2);
+            if (e.key === '3') activateSkill(3);
+            if (e.key === 'Escape') closeModals();
+        });
+        window.addEventListener('keyup', e => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        const dpadContainer = document.getElementById('dpadContainer');
+        const dpadKnob = document.getElementById('dpadKnob');
+        let joyActive = false;
+        let joyVec = { x: 0, y: 0 };
+
+        function updateDpad(clientX, clientY) {
+            const rect = dpadContainer.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const maxR = rect.width / 2 - 18;
+
+            let dx = clientX - cx;
+            let dy = clientY - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxR) {
+                dx = (dx / dist) * maxR;
+                dy = (dy / dist) * maxR;
+            }
+            dpadKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            joyVec.x = dx / maxR;
+            joyVec.y = dy / maxR;
+        }
+
+        function resetDpad() {
+            joyActive = false;
+            joyVec.x = 0;
+            joyVec.y = 0;
+            dpadKnob.style.transform = `translate(0px, 0px)`;
+        }
+
+        dpadContainer.addEventListener('touchstart', e => {
+            e.preventDefault();
+            joyActive = true;
+            updateDpad(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+
+        dpadContainer.addEventListener('touchmove', e => {
+            e.preventDefault();
+            if (joyActive) updateDpad(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+
+        dpadContainer.addEventListener('touchend', resetDpad);
+        dpadContainer.addEventListener('touchcancel', resetDpad);
+
+        dpadContainer.addEventListener('mousedown', e => {
+            joyActive = true;
+            updateDpad(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', e => {
+            if (joyActive) updateDpad(e.clientX, e.clientY);
+        });
+        window.addEventListener('mouseup', () => {
+            if (joyActive) resetDpad();
+        });
+
+        // =========================================================================
+        // 11. PEMBARUAN LOGIKA GAME (UPDATE LOOP)
+        // =========================================================================
+        function update(dt) {
+            // Cooldown & Regenerasi MP ringan
+            if (player.attackCooldown > 0) player.attackCooldown -= dt;
+            if (player.attackSwingTimer > 0) player.attackSwingTimer -= dt;
+            if (player.invulnTimer > 0) player.invulnTimer -= dt;
+            [1, 2, 3].forEach(s => {
+                if (player.skillCd[s] > 0) player.skillCd[s] = Math.max(0, player.skillCd[s] - dt);
+            });
+            player.mp = Math.min(player.maxMp, player.mp + dt * 2.2);
+
+            // Gerakan Ksatria
+            let mx = joyVec.x;
+            let my = joyVec.y;
+            if (keys['w'] || keys['arrowup']) my -= 1;
+            if (keys['s'] || keys['arrowdown']) my += 1;
+            if (keys['a'] || keys['arrowleft']) mx -= 1;
+            if (keys['d'] || keys['arrowright']) mx += 1;
+
+            const mag = Math.hypot(mx, my);
+            if (mag > 0.15 && !isAnyModalOpen()) {
+                const nx = mx / Math.max(1, mag);
+                const ny = my / Math.max(1, mag);
+                player.dirX = nx;
+                player.dirY = ny;
+
+                const nextX = Math.max(30, Math.min(WORLD_SIZE - 30, player.x + nx * player.speed * dt));
+                const nextY = Math.max(30, Math.min(WORLD_SIZE - 30, player.y + ny * player.speed * dt));
+
+                if (!checkCollision(nextX, player.y, player.radius)) player.x = nextX;
+                if (!checkCollision(player.x, nextY, player.radius)) player.y = nextY;
+
+                player.animTimer += dt;
+                if (player.animTimer > 0.16) {
+                    player.animTimer = 0;
+                    player.animFrame = (player.animFrame + 1) % 2;
+                }
+            } else {
+                player.animFrame = 0;
+            }
+
+            // Ambil Looting di Tanah Otomatis saat Didekati
+            groundDrops = groundDrops.filter(drop => {
+                drop.bob += dt * 4;
+                if (Math.hypot(player.x - drop.x, player.y - drop.y) < 22) {
+                    const info = LOOT_ITEMS[drop.itemId];
+                    addItemToBag(drop.itemId, 1);
+                    playTone(760, 'sine', 0.08, 0.06, 980);
+                    spawnFloatingText(player.x, player.y - 16, `+1 ${info.name}`, info.type === 'ring' ? '#e879f9' : '#fde047');
+                    return false;
+                }
+                return true;
+            });
+
+            // Update Proyektil Skill
+            projectiles = projectiles.filter(p => {
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+
+                monsters.forEach(m => {
+                    if (!p.hitIds.has(m) && Math.hypot(m.x - p.x, m.y - p.y) <= p.radius + m.radius) {
+                        p.hitIds.add(m);
+                        damageMonster(m, p.dmg);
+                    }
+                });
+                return p.life > 0;
+            });
+
+            // Update AI Monster
+            const stats = getStats();
+            monsters.forEach(m => {
+                if (m.hitFlash > 0) m.hitFlash -= dt;
+                if (m.atkCd > 0) m.atkCd -= dt;
+
+                const distPlayer = Math.hypot(player.x - m.x, player.y - m.y);
+                const playerInTown = player.x > TOWN_BOUNDS.minX && player.x < TOWN_BOUNDS.maxX &&
+                                     player.y > TOWN_BOUNDS.minY && player.y < TOWN_BOUNDS.maxY;
+
+                if (distPlayer < 165 && !playerInTown) {
+                    // Kejar pemain
+                    const ang = Math.atan2(player.y - m.y, player.x - m.x);
+                    const vx = Math.cos(ang) * m.speed * dt;
+                    const vy = Math.sin(ang) * m.speed * dt;
+                    if (!checkCollision(m.x + vx, m.y, m.radius)) m.x += vx;
+                    if (!checkCollision(m.x, m.y + vy, m.radius)) m.y += vy;
+
+                    // Serang pemain
+                    if (distPlayer <= m.radius + player.radius + 5 && m.atkCd <= 0 && player.invulnTimer <= 0) {
+                        m.atkCd = 1.15;
+                        player.invulnTimer = 0.45;
+                        const mitigated = Math.max(2, Math.round(m.dmg - stats.armor * 0.45));
+                        player.hp = Math.max(0, player.hp - mitigated);
+                        playTone(130, 'sawtooth', 0.12, 0.08, 60);
+                        spawnFloatingText(player.x, player.y - 16, `-${mitigated} HP`, '#fb7185');
+
+                        if (player.hp <= 0) {
+                            // Kalah: Kembali ke Penginapan Kota
+                            player.x = 810;
+                            player.y = 875;
+                            player.hp = player.maxHp;
+                            player.mp = player.maxMp;
+                            toast('💫 Kamu pingsan dan dirawat di Penginapan Eldoria!', 'border-rose-400');
+                        }
+                    }
+                } else {
+                    // Patroli santai
+                    m.wanderTimer -= dt;
+                    if (m.wanderTimer <= 0) {
+                        m.wanderTimer = 1.5 + Math.random() * 2.5;
+                        m.wanderAngle = Math.random() * Math.PI * 2;
+                    }
+                    const wx = Math.cos(m.wanderAngle) * (m.speed * 0.35) * dt;
+                    const wy = Math.sin(m.wanderAngle) * (m.speed * 0.35) * dt;
+                    const nx = m.x + wx;
+                    const ny = m.y + wy;
+                    const inTown = nx > TOWN_BOUNDS.minX - 30 && nx < TOWN_BOUNDS.maxX + 30 &&
+                                   ny > TOWN_BOUNDS.minY - 30 && ny < TOWN_BOUNDS.maxY + 30;
+                    if (!inTown && !checkCollision(nx, ny, m.radius)) {
+                        m.x = nx;
+                        m.y = ny;
+                    }
+                }
+            });
+
+            // Update Efek & Teks Melayang
+            effects = effects.filter(ef => {
+                ef.life -= dt;
+                ef.r += (ef.maxR / ef.maxLife) * dt;
+                return ef.life > 0;
+            });
+
+            floatingTexts = floatingTexts.filter(ft => {
+                ft.y -= 24 * dt;
+                ft.life -= dt;
+                return ft.life > 0;
+            });
+
+            updateHUD();
+        }
+
+        function checkCollision(x, y, r) {
+            for (const b of buildings) {
+                if (x + r > b.x && x - r < b.x + b.w && y + r > b.y && y - r < b.y + b.h) {
+                    return true;
+                }
+            }
+            for (const t of trees) {
+                if (Math.hypot(x - t.x, y - t.y) < r + t.radius * 0.7) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // =========================================================================
+        // 12. RENDERING PIXEL ART 16-BIT (KARAKTER, MONSTER, KOTA & EFEK)
+        // =========================================================================
+        function draw() {
+            const camX = Math.round(player.x - viewW / 2);
+            const camY = Math.round(player.y - viewH / 2);
+
+            ctx.save();
+            ctx.translate(-camX, -camY);
+
+            // 1. Latar Rumput Hutan & Kota
+            ctx.fillStyle = '#2d5a27';
+            ctx.fillRect(camX, camY, viewW, viewH);
+
+            // Pola Tekstur Rumput Piksel
+            const tile = 32;
+            const startCol = Math.floor(camX / tile) * tile;
+            const startRow = Math.floor(camY / tile) * tile;
+            for (let gx = startCol; gx < camX + viewW + tile; gx += tile) {
+                for (let gy = startRow; gy < camY + viewH + tile; gy += tile) {
+                    const hash = ((gx * 37 + gy * 17) >>> 0) % 7;
+                    if (hash === 0) {
+                        ctx.fillStyle = '#366b2f';
+                        ctx.fillRect(gx + 6, gy + 8, 4, 2);
+                        ctx.fillRect(gx + 8, gy + 6, 2, 4);
+                    } else if (hash === 1) {
+                        ctx.fillStyle = '#23471e';
+                        ctx.fillRect(gx + 18, gy + 20, 4, 2);
+                    }
+                }
+            }
+
+            // 2. Area Lantai Batu Kota Eldoria
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(TOWN_BOUNDS.minX, TOWN_BOUNDS.minY, TOWN_BOUNDS.maxX - TOWN_BOUNDS.minX, TOWN_BOUNDS.maxY - TOWN_BOUNDS.minY);
+
+            // Pola Batu Alun-Alun Kota
+            ctx.fillStyle = '#475569';
+            for (let tx = TOWN_BOUNDS.minX; tx < TOWN_BOUNDS.maxX; tx += 24) {
+                for (let ty = TOWN_BOUNDS.minY; ty < TOWN_BOUNDS.maxY; ty += 24) {
+                    if (((tx + ty) / 24) % 2 === 0) {
+                        ctx.fillRect(tx + 1, ty + 1, 22, 22);
+                    }
+                }
+            }
+
+            // Jalan Raya Utama ke 4 Arah Gerbang
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(1065, 200, 70, 1800);
+            ctx.fillRect(200, 1065, 1800, 70);
+
+            // Tembok Batas Kota & Gerbang
+            ctx.fillStyle = '#334155';
+            // Atas
+            ctx.fillRect(TOWN_BOUNDS.minX - 12, TOWN_BOUNDS.minY - 12, 437, 14);
+            ctx.fillRect(1135, TOWN_BOUNDS.minY - 12, 437, 14);
+            // Bawah
+            ctx.fillRect(TOWN_BOUNDS.minX - 12, TOWN_BOUNDS.maxY - 2, 437, 14);
+            ctx.fillRect(1135, TOWN_BOUNDS.maxY - 2, 437, 14);
+            // Kiri
+            ctx.fillRect(TOWN_BOUNDS.minX - 12, TOWN_BOUNDS.minY - 12, 14, 437);
+            ctx.fillRect(TOWN_BOUNDS.minX - 12, 1135, 14, 437);
+            // Kanan
+            ctx.fillRect(TOWN_BOUNDS.maxX - 2, TOWN_BOUNDS.minY - 12, 14, 437);
+            ctx.fillRect(TOWN_BOUNDS.maxX - 2, 1135, 14, 437);
+
+            // Sumur Air di Tengah Alun-Alun Kota
+            drawTownWell(1100, 1005);
+
+            // 3. Bangunan Kota (Toko, Penginapan, Rumah Warga)
+            buildings.forEach(b => drawPixelBuilding(b));
+
+            // 4. Looting Item di Tanah
+            groundDrops.forEach(d => {
+                const info = LOOT_ITEMS[d.itemId];
+                const by = Math.sin(d.bob) * 2.5;
+                ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                ctx.fillRect(d.x - 5, d.y + 5, 10, 3);
+
+                ctx.fillStyle = info.type === 'ring' ? '#c084fc' : '#fbbf24';
+                ctx.fillRect(d.x - 5, d.y - 5 + by, 10, 10);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(d.x - 2, d.y - 2 + by, 4, 4);
+            });
+
+            // 5. NPC Warga Kota
+            npcs.forEach(n => drawPixelNpc(n));
+
+            // 6. Monster
+            monsters.forEach(m => drawPixelMonster(m));
+
+            // 7. Karakter Utama (MC Ksatria)
+            drawPixelHero();
+
+            // 8. Pohon Hutan
+            trees.forEach(t => {
+                if (t.x < camX - 40 || t.x > camX + viewW + 40 || t.y < camY - 40 || t.y > camY + viewH + 40) return;
+                drawPixelTree(t.x, t.y);
+            });
+
+            // 9. Proyektil Skill (Angin & Badai)
+            projectiles.forEach(p => {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(Math.atan2(p.vy, p.vx));
+                ctx.fillStyle = p.type === 'storm' ? '#e879f9' : '#38bdf8';
+                ctx.fillRect(-10, -14, 6, 28);
+                ctx.fillRect(-4, -10, 6, 20);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(2, -6, 4, 12);
+                ctx.restore();
+            });
+
+            // 10. Efek Cincin AOE / Level Up
+            effects.forEach(ef => {
+                ctx.strokeStyle = ef.color;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2);
+                ctx.stroke();
+            });
+
+            // 11. Teks Damage / Gold Melayang
+            ctx.font = 'bold 10px "VT323", monospace';
+            ctx.textAlign = 'center';
+            floatingTexts.forEach(ft => {
+                ctx.fillStyle = '#000000';
+                ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+            });
+
+            ctx.restore();
+        }
+
+        function drawTownWell(x, y) {
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(x - 16, y - 10, 32, 20);
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(x - 12, y - 6, 24, 12);
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(x - 16, y - 22, 3, 14);
+            ctx.fillRect(x + 13, y - 22, 3, 14);
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(x - 18, y - 26, 36, 5);
+        }
+
+        function drawPixelBuilding(b) {
+            // Bayangan bangunan
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.fillRect(b.x + 4, b.y + 6, b.w, b.h);
+
+            // Dinding
+            ctx.fillStyle = b.wallColor;
+            ctx.fillRect(b.x, b.y + 32, b.w, b.h - 32);
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(b.x, b.y + 32, b.w, b.h - 32);
+
+            // Atap Genteng 16-Bit
+            ctx.fillStyle = b.roofColor;
+            ctx.fillRect(b.x - 4, b.y, b.w + 8, 36);
+            ctx.fillStyle = b.roofTrim;
+            ctx.fillRect(b.x - 4, b.y + 30, b.w + 8, 6);
+
+            // Garis genteng piksel
+            ctx.fillStyle = 'rgba(255,255,255,0.18)';
+            for (let rx = b.x + 4; rx < b.x + b.w - 4; rx += 12) {
+                ctx.fillRect(rx, b.y + 6, 6, 20);
+            }
+
+            // Pintu Masuk
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(b.doorX - 10, b.y + b.h - 24, 20, 24);
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(b.doorX + 5, b.y + b.h - 13, 3, 3);
+
+            // Jendela
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(b.x + 14, b.y + 46, 14, 14);
+            ctx.fillRect(b.x + b.w - 28, b.y + 46, 14, 14);
+
+            // Papan Nama Bangunan (Untuk Toko & Penginapan)
+            if (b.type !== 'house') {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(b.x + b.w / 2 - 44, b.y + 10, 88, 14);
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(b.x + b.w / 2 - 44, b.y + 10, 88, 14);
+
+                ctx.fillStyle = '#fde047';
+                ctx.font = 'bold 8px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(b.label, b.x + b.w / 2, b.y + 20);
+            }
+        }
+
+        function drawPixelNpc(n) {
+            const x = Math.round(n.x);
+            const y = Math.round(n.y);
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.fillRect(x - 6, y + 8, 12, 4);
+
+            // Badan
+            ctx.fillStyle = n.color;
+            ctx.fillRect(x - 6, y - 4, 12, 12);
+            // Kepala
+            ctx.fillStyle = '#fed7aa';
+            ctx.fillRect(x - 5, y - 12, 10, 8);
+            // Rambut
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(x - 5, y - 14, 10, 3);
+            // Mata
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(x - 3, y - 9, 2, 2);
+            ctx.fillRect(x + 1, y - 9, 2, 2);
+        }
+
+        function drawPixelHero() {
+            const x = Math.round(player.x);
+            const y = Math.round(player.y);
+            const bob = player.animFrame === 1 ? -1 : 0;
+
+            if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 20) % 2 === 0) return;
+
+            // Bayangan
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.fillRect(x - 7, y + 8, 14, 4);
+
+            // Jubah Ksatria
+            ctx.fillStyle = player.equipped.armor ? '#dc2626' : '#2563eb';
+            ctx.fillRect(x - 7, y - 4 + bob, 14, 11);
+
+            // Zirah Badan (Berubah warna emas/baja jika sudah membeli Armor 500G)
+            ctx.fillStyle = player.equipped.armor ? '#fbbf24' : '#cbd5e1';
+            ctx.fillRect(x - 5, y - 4 + bob, 10, 10);
+
+            // Kaki animasi langkah
+            ctx.fillStyle = '#1e293b';
+            if (player.animFrame === 0) {
+                ctx.fillRect(x - 5, y + 6, 4, 4);
+                ctx.fillRect(x + 1, y + 6, 4, 4);
+            } else {
+                ctx.fillRect(x - 6, y + 5, 4, 4);
+                ctx.fillRect(x + 2, y + 7, 4, 4);
+            }
+
+            // Kepala & Helm Ksatria
+            ctx.fillStyle = '#fed7aa';
+            ctx.fillRect(x - 5, y - 12 + bob, 10, 8);
+            ctx.fillStyle = player.equipped.armor ? '#f59e0b' : '#94a3b8';
+            ctx.fillRect(x - 6, y - 15 + bob, 12, 4);
+
+            // Mata
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(x - 3, y - 9 + bob, 2, 2);
+            ctx.fillRect(x + 2, y - 9 + bob, 2, 2);
+
+            // Perisai jika sudah dibeli (300G)
+            if (player.equipped.shield) {
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(x - 10, y - 4 + bob, 5, 8);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(x - 10, y - 4 + bob, 5, 8);
+            }
+
+            // Pedang & Efek Tebasan
+            const swordAngle = Math.atan2(player.dirY, player.dirX);
+            ctx.save();
+            ctx.translate(x, y - 2);
+            if (player.attackSwingTimer > 0) {
+                const swingOffset = (0.1 - player.attackSwingTimer) * 14;
+                ctx.rotate(swordAngle + swingOffset);
+                // Busur tebasan cahaya
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(0, 0, 22, -0.7, 0.7);
+                ctx.stroke();
+            } else {
+                ctx.rotate(swordAngle - 0.5);
+            }
+            ctx.fillStyle = player.equipped.weapon ? '#38bdf8' : '#e2e8f0';
+            ctx.fillRect(6, -2, player.equipped.weapon ? 16 : 12, 3);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(5, -4, 3, 7);
+            ctx.restore();
+        }
+
+        function drawPixelMonster(m) {
+            const x = Math.round(m.x);
+            const y = Math.round(m.y);
+            const r = m.radius;
+
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.fillRect(x - r + 2, y + r - 2, r * 2 - 4, 4);
+
+            ctx.fillStyle = m.hitFlash > 0 ? '#ffffff' : m.color;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+
+            // Detail mata monster
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(x - r + 3, y - 3, 3, 3);
+            ctx.fillRect(x + r - 6, y - 3, 3, 3);
+
+            // Bar HP Monster di atas kepala jika terluka
+            if (m.hp < m.maxHp) {
+                const barW = r * 2 + 4;
+                ctx.fillStyle = '#090d16';
+                ctx.fillRect(x - barW / 2, y - r - 7, barW, 4);
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(x - barW / 2 + 1, y - r - 6, (barW - 2) * Math.max(0, m.hp / m.maxHp), 2);
+            }
+        }
+
+        function drawPixelTree(x, y) {
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(x - 4, y + 4, 8, 12);
+            ctx.fillStyle = '#14532d';
+            ctx.fillRect(x - 14, y - 14, 28, 20);
+            ctx.fillStyle = '#166534';
+            ctx.fillRect(x - 10, y - 20, 20, 12);
+        }
+
+        // =========================================================================
+        // 13. SINKRONISASI TAMPILAN HUD & TOMBOL KONTEKS
+        // =========================================================================
+        function updateHUD() {
+            document.getElementById('hudLevelBadge').textContent = `LV.${player.level}`;
+
+            const inTown = player.x > TOWN_BOUNDS.minX && player.x < TOWN_BOUNDS.maxX &&
+                           player.y > TOWN_BOUNDS.minY && player.y < TOWN_BOUNDS.maxY;
+            document.getElementById('hudZoneName').textContent = inTown ? 'Kota Eldoria' : 'Hutan Monster';
+
+            document.getElementById('hudHpText').textContent = `${Math.ceil(player.hp)}/${player.maxHp}`;
+            document.getElementById('hudHpBar').style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+
+            document.getElementById('hudMpText').textContent = `${Math.floor(player.mp)}/${player.maxMp}`;
+            document.getElementById('hudMpBar').style.width = `${Math.max(0, (player.mp / player.maxMp) * 100)}%`;
+
+            document.getElementById('hudExpText').textContent = `${player.exp}/${player.nextExp}`;
+            document.getElementById('hudExpBar').style.width = `${Math.min(100, (player.exp / player.nextExp) * 100)}%`;
+
+            const stats = getStats();
+            document.getElementById('hudAtk').textContent = stats.dmg;
+            document.getElementById('hudDef').textContent = stats.armor;
+            document.getElementById('hudGold').textContent = player.gold;
+
+            // Badge jumlah item di Tas
+            const totalItems = player.bag.reduce((sum, i) => sum + i.qty, 0);
+            const badge = document.getElementById('bagCountBadge');
+            if (totalItems > 0) {
+                badge.textContent = totalItems;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            // Status Kunci & Cooldown 3 Skill
+            [1, 2, 3].forEach(s => {
+                const lockEl = document.getElementById(`lockSkill${s}`);
+                const cdEl = document.getElementById(`cdSkill${s}`);
+                if (player.level >= s + 1) {
+                    lockEl.classList.add('hidden');
+                } else {
+                    lockEl.classList.remove('hidden');
+                }
+
+                if (player.skillCd[s] > 0) {
+                    cdEl.classList.remove('hidden');
+                    cdEl.classList.add('flex');
+                    cdEl.textContent = player.skillCd[s].toFixed(1);
+                } else {
+                    cdEl.classList.add('hidden');
+                    cdEl.classList.remove('flex');
+                }
+            });
+
+            // Sorot Tombol Interaksi saat dekat Toko / Penginapan / NPC
+            const near = getNearbyInteractable();
+            const btnInt = document.getElementById('btnInteract');
+            const iconInt = document.getElementById('btnInteractIcon');
+            if (near) {
+                btnInt.classList.remove('bg-slate-800', 'border-slate-400');
+                btnInt.classList.add('bg-amber-500', 'border-white', 'animate-pulse');
+                iconInt.textContent = near.kind === 'building' ? near.data.icon : '💬';
+            } else {
+                btnInt.classList.add('bg-slate-800', 'border-slate-400');
+                btnInt.classList.remove('bg-amber-500', 'border-white', 'animate-pulse');
+                iconInt.textContent = '💬';
+            }
+        }
+
+        // =========================================================================
+        // 14. MAIN GAME LOOP
+        // =========================================================================
+        let lastTime = 0;
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            update(dt);
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            updateHUD();
+            toast('⚔️ Selamat datang di Kota Eldoria! Gunakan D-Pad & Tebas monster!', 'border-amber-400');
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>

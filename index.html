@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="description" content="Legenda Ksatria Eldoria - 16-Bit Pixel Action RPG Progressive Web App" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ksatria Eldoria" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <title>Legenda Ksatria Eldoria - 16-Bit Pixel RPG</title>
+</head>
+<body class="text-white bg-[#0b1120]">
+
+  <!-- Canvas Utama Game -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- ================= LAYAR JUDUL / MAIN MENU ================= -->
+  <div id="titleScreen" class="fixed inset-0 z-50 title-backdrop flex items-center justify-center p-4 overflow-y-auto">
+    <div class="title-grid fixed inset-0 pointer-events-none"></div>
+
+    <div class="relative z-10 w-full max-w-md flex flex-col items-center text-center">
+      <!-- Pixel Emblem -->
+      <div class="animate-float-slow mb-4">
+        <img src="/icons/icon.svg" alt="Lambang Ksatria Eldoria" class="w-24 h-24 sm:w-28 sm:h-28 drop-shadow-[0_6px_0_rgba(0,0,0,0.75)]" />
+      </div>
+
+      <div class="inline-block px-2.5 py-1 mb-2 bg-amber-400/15 border border-amber-400/60 font-pixel text-[8px] sm:text-[9px] text-amber-300 tracking-wider">
+        16-BIT PIXEL ACTION RPG
+      </div>
+
+      <h1 class="font-pixel text-lg sm:text-2xl text-amber-300 leading-relaxed drop-shadow-[0_4px_0_#090d16]">
+        LEGENDA KSATRIA<br />ELDORIA
+      </h1>
+
+      <p class="font-vt text-lg sm:text-xl text-slate-300 mt-2 mb-5 max-w-sm leading-snug">
+        Jelajahi Kota Eldoria, selesaikan misi kota, kumpulkan artefak langka, dan kalahkan Raja Golem Kegelapan!
+      </p>
+
+      <!-- Card Save Data (muncul jika ada data tersimpan) -->
+      <div id="titleSaveCard" class="hidden rpg-panel-gold w-full p-3 mb-4 text-left">
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-pixel text-[8px] text-amber-400">💾 DATA TERSIMPAN</span>
+          <span id="titleSaveTime" class="font-vt text-sm text-slate-400"></span>
+        </div>
+        <div id="titleSaveSummary" class="font-vt text-lg text-slate-100 leading-tight"></div>
+      </div>
+
+      <!-- Tombol Menu Utama -->
+      <div class="w-full space-y-2.5">
+        <button id="btnContinueGame" class="hidden w-full py-3 bg-emerald-600 hover:bg-emerald-500 btn-retro font-pixel text-[10px] sm:text-xs text-white cursor-pointer">
+          ▶ LANJUTKAN PETUALANGAN
+        </button>
+
+        <button id="btnNewGame" class="w-full py-3 bg-amber-500 hover:bg-amber-400 btn-retro font-pixel text-[10px] sm:text-xs text-slate-950 cursor-pointer">
+          ⚔️ MULAI GAME BARU
+        </button>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btnTitleHelp" class="py-2.5 rpg-panel btn-retro font-pixel text-[8px] sm:text-[9px] text-amber-200 cursor-pointer">
+            📜 PANDUAN
+          </button>
+          <button id="btnTitleResetSave" class="hidden py-2.5 bg-rose-900/80 hover:bg-rose-800 btn-retro font-pixel text-[8px] sm:text-[9px] text-rose-200 cursor-pointer">
+            🗑️ HAPUS SAVE
+          </button>
+          <button id="btnInstallPwa" class="hidden col-span-2 py-2.5 bg-sky-600 hover:bg-sky-500 btn-retro font-pixel text-[8px] sm:text-[9px] text-white cursor-pointer">
+            📲 INSTALL WEB APP (OFFLINE)
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-5 font-vt text-base text-slate-400">
+        Mendukung Keyboard (WASD/Spasi) & Layar Sentuh • Auto-Save & Offline PWA
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= HUD IN-GAME (TERSEMBUNYI SAAT DI TITLE SCREEN) ================= -->
+  <div id="gameHud" class="hidden">
+
+    <!-- HUD ATAS -->
+    <header class="fixed top-0 left-0 right-0 p-2.5 sm:p-4 flex justify-between items-start gap-2 pointer-events-none z-20">
+      <!-- Kiri Atas: Status Ksatria + Quest Tracker -->
+      <div class="flex flex-col gap-1.5 pointer-events-auto">
+        <div class="rpg-panel p-2 sm:p-3 w-[166px] sm:w-[228px]">
+          <div class="flex items-center justify-between gap-1.5 mb-1.5 pb-1 border-b border-slate-700">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span id="hudLevelBadge" class="bg-amber-400 text-slate-950 font-pixel text-[8px] sm:text-[10px] px-1.5 py-0.5 border border-white shrink-0">
+                LV.1
+              </span>
+              <span id="hudZoneName" class="font-vt text-sm sm:text-lg text-slate-200 truncate leading-none">
+                Kota Eldoria
+              </span>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div>
+              <div class="flex justify-between font-pixel text-[7px] sm:text-[8px] mb-0.5">
+                <span class="text-rose-400">HP</span>
+                <span id="hudHpText" class="text-slate-100">120/120</span>
+              </div>
+              <div class="bar-frame">
+                <div id="hudHpBar" class="h-full bg-rose-500 transition-all duration-150" style="width: 100%;"></div>
+              </div>
+            </div>
+
+            <div id="hudShieldRow" class="hidden">
+              <div class="flex justify-between font-pixel text-[7px] sm:text-[8px] mb-0.5">
+                <span class="text-cyan-300">🛡️ SHIELD</span>
+                <span id="hudShieldText" class="text-cyan-100">0</span>
+              </div>
+              <div class="bar-frame !border-cyan-400 !h-[6px]">
+                <div id="hudShieldBar" class="h-full bg-cyan-300 transition-all duration-100" style="width: 100%;"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between font-pixel text-[7px] sm:text-[8px] mb-0.5">
+                <span class="text-sky-400">MP</span>
+                <span id="hudMpText" class="text-slate-100">60/60</span>
+              </div>
+              <div class="bar-frame">
+                <div id="hudMpBar" class="h-full bg-sky-400 transition-all duration-150" style="width: 100%;"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between font-pixel text-[7px] sm:text-[8px] mb-0.5">
+                <span class="text-amber-300">EXP</span>
+                <span id="hudExpText" class="text-slate-300">0/80</span>
+              </div>
+              <div class="bar-frame !h-[5px]">
+                <div id="hudExpBar" class="h-full bg-amber-400 transition-all duration-150" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-1.5 pt-1 border-t border-slate-700 flex justify-between font-pixel text-[8px] sm:text-[9px]">
+            <span class="text-orange-300">⚔️<span id="hudAtk">12</span></span>
+            <span class="text-cyan-300">🛡️<span id="hudDef">2</span></span>
+          </div>
+        </div>
+
+        <!-- Mini Active Quest Pill -->
+        <button id="hudQuestTracker" class="hidden rpg-panel hover:bg-slate-800 px-2.5 py-1 text-left max-w-[185px] sm:max-w-[235px] cursor-pointer">
+          <span id="hudQuestText" class="font-vt text-sm sm:text-base text-amber-200 block truncate leading-tight"></span>
+        </button>
+      </div>
+
+      <!-- Kanan Atas: Gold, Misi, Tas, Pause & Minimap -->
+      <div class="flex flex-col items-end gap-1.5 pointer-events-auto">
+        <div class="flex items-center gap-1.5 flex-wrap justify-end">
+          <div class="rpg-panel-gold px-2 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1">
+            <span class="text-xs sm:text-sm leading-none">🪙</span>
+            <span id="hudGold" class="font-pixel text-[8px] sm:text-[10px] text-amber-300">60</span>
+          </div>
+
+          <button id="btnOpenQuests" class="rpg-panel btn-retro hover:bg-slate-800 px-2 py-1.5 sm:px-2.5 sm:py-2 flex items-center gap-1 cursor-pointer" title="Misi Kota (M)">
+            <span class="text-xs sm:text-sm leading-none">📜</span>
+            <span class="hidden sm:inline font-pixel text-[9px] text-amber-200">MISI</span>
+            <span id="questCountBadge" class="hidden bg-rose-500 text-white font-pixel text-[7px] px-1 py-0.5 rounded-sm animate-pulse">0</span>
+          </button>
+
+          <button id="btnOpenInventory" class="rpg-panel btn-retro hover:bg-slate-800 px-2 py-1.5 sm:px-2.5 sm:py-2 flex items-center gap-1 cursor-pointer" title="Tas & Perlengkapan (I)">
+            <span class="text-xs sm:text-sm leading-none">🎒</span>
+            <span class="hidden sm:inline font-pixel text-[9px] text-white">TAS</span>
+            <span id="bagCountBadge" class="hidden bg-amber-400 text-slate-950 font-pixel text-[7px] px-1 py-0.5 rounded-sm">0</span>
+          </button>
+
+          <button id="btnOpenPause" class="rpg-panel btn-retro hover:bg-slate-800 px-2 py-1.5 sm:px-2.5 sm:py-2 font-pixel text-[9px] text-slate-100 cursor-pointer" title="Menu Jeda (Esc)">
+            ⏸️
+          </button>
+        </div>
+
+        <!-- Minimap Retro -->
+        <div id="minimapWrap" class="rpg-panel p-1.5 flex flex-col items-center">
+          <div class="w-full flex items-center justify-between px-0.5 mb-1">
+            <span class="font-pixel text-[6px] sm:text-[7px] text-slate-300">PETA</span>
+            <span class="font-vt text-xs text-purple-300 leading-none">👑 Boss: Barat Laut</span>
+          </div>
+          <canvas id="minimapCanvas" width="108" height="108" class="w-[88px] h-[88px] sm:w-[112px] sm:h-[112px] border border-slate-600 bg-slate-950"></canvas>
+        </div>
+      </div>
+    </header>
+
+    <!-- BANNER HP BOSS (MUNCUL SAAT MENDEKATI BOSS) -->
+    <div id="bossHudBanner" class="hidden fixed top-24 sm:top-5 left-1/2 -translate-x-1/2 z-20 w-[86%] max-w-xs sm:max-w-sm pointer-events-none">
+      <div class="rpg-panel-boss px-3 py-2">
+        <div class="flex justify-between items-center mb-1">
+          <span class="font-pixel text-[8px] sm:text-[9px] text-purple-300">👑 RAJA GOLEM KEGELAPAN</span>
+          <span id="bossHpText" class="font-pixel text-[7px] sm:text-[8px] text-amber-300">1250/1250</span>
+        </div>
+        <div class="bar-frame !h-[9px] !border-purple-400">
+          <div id="bossHpBar" class="h-full bg-gradient-to-r from-purple-600 via-fuchsia-500 to-amber-400 transition-all duration-100" style="width: 100%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KONTROL LAYAR SENTUH ERGONOMIS (BAWAH) -->
+    <div class="fixed bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex justify-between items-end pointer-events-none z-20">
+      <!-- Kiri Bawah: Analog / D-Pad Retro -->
+      <div id="dpadContainer" class="w-[106px] h-[106px] sm:w-[124px] sm:h-[124px] rounded-full bg-slate-900/75 border-2 border-slate-400/80 relative pointer-events-auto flex items-center justify-center shadow-xl">
+        <div class="w-7 h-20 sm:w-8 sm:h-24 bg-slate-800/90 border border-slate-600 rounded-sm absolute pointer-events-none"></div>
+        <div class="w-20 h-7 sm:w-24 sm:h-8 bg-slate-800/90 border border-slate-600 rounded-sm absolute pointer-events-none"></div>
+        <div id="dpadKnob" class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-amber-400 border-2 border-white shadow-md absolute pointer-events-none"></div>
+      </div>
+
+      <!-- Kanan Bawah: Skill, Ramuan Cepat, Aksi & Tebas -->
+      <div class="relative w-[176px] h-[134px] sm:w-[205px] sm:h-[152px] pointer-events-auto">
+        <!-- Skill 1: Tebasan Angin (Lv.10) -->
+        <button id="btnSkill1" class="absolute top-2 left-2 w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full bg-slate-900 border-2 border-cyan-400 flex flex-col items-center justify-center shadow-lg cursor-pointer active:scale-95" title="Tebasan Angin — Terbuka Lv.10 (Tombol 1)">
+          <span class="text-sm sm:text-base leading-none">🌪️</span>
+          <span class="font-pixel text-[6px] text-cyan-200 mt-0.5">1</span>
+          <div id="lockSkill1" class="absolute inset-0 rounded-full bg-slate-950/90 flex items-center justify-center font-pixel text-[6px] sm:text-[7px] text-amber-400">LV10</div>
+          <div id="cdSkill1" class="absolute inset-0 rounded-full bg-black/80 hidden items-center justify-center font-pixel text-[9px] text-white"></div>
+        </button>
+
+        <!-- Skill 2: Perisai Ksatria / Shield (Lv.25) -->
+        <button id="btnSkill2" class="absolute top-0 left-[60px] sm:left-[72px] w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full bg-slate-900 border-2 border-sky-400 flex flex-col items-center justify-center shadow-lg cursor-pointer active:scale-95" title="Perisai Ksatria (Shield) — Terbuka Lv.25 (Tombol 2)">
+          <span class="text-sm sm:text-base leading-none">🛡️</span>
+          <span class="font-pixel text-[6px] text-sky-200 mt-0.5">2</span>
+          <div id="lockSkill2" class="absolute inset-0 rounded-full bg-slate-950/90 flex items-center justify-center font-pixel text-[6px] sm:text-[7px] text-amber-400">LV25</div>
+          <div id="cdSkill2" class="absolute inset-0 rounded-full bg-black/80 hidden items-center justify-center font-pixel text-[9px] text-white"></div>
+        </button>
+
+        <!-- Skill 3: Amukan Badai AoE 1,5d (Lv.40) -->
+        <button id="btnSkill3" class="absolute top-2 right-1 w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full bg-slate-900 border-2 border-purple-400 flex flex-col items-center justify-center shadow-lg cursor-pointer active:scale-95" title="Amukan Badai AoE 1,5 Detik — Terbuka Lv.40 (Tombol 3)">
+          <span class="text-sm sm:text-base leading-none">⚡</span>
+          <span class="font-pixel text-[6px] text-purple-200 mt-0.5">3</span>
+          <div id="lockSkill3" class="absolute inset-0 rounded-full bg-slate-950/90 flex items-center justify-center font-pixel text-[6px] sm:text-[7px] text-amber-400">LV40</div>
+          <div id="cdSkill3" class="absolute inset-0 rounded-full bg-black/80 hidden items-center justify-center font-pixel text-[9px] text-white"></div>
+        </button>
+
+        <!-- Quick HP Potion -->
+        <button id="btnQuickPotion" class="absolute bottom-2 left-0 w-[40px] h-[40px] sm:w-[44px] sm:h-[44px] rounded-full bg-emerald-950 border-2 border-emerald-400 flex flex-col items-center justify-center shadow-lg cursor-pointer active:scale-95" title="Minum Ramuan HP (Q)">
+          <span class="text-sm sm:text-base leading-none">🧪</span>
+          <span id="quickPotionCount" class="font-pixel text-[6px] text-emerald-200 mt-0.5">1</span>
+        </button>
+
+        <!-- Tombol Interaksi -->
+        <button id="btnInteract" class="absolute bottom-1 left-[50px] sm:left-[58px] w-[46px] h-[46px] sm:w-[52px] sm:h-[52px] rounded-full bg-slate-800 border-2 border-slate-400 flex flex-col items-center justify-center shadow-lg cursor-pointer active:scale-95 transition-colors" title="Interaksi (E)">
+          <span id="btnInteractIcon" class="text-base sm:text-lg leading-none">💬</span>
+          <span class="font-pixel text-[6px] text-slate-200 mt-0.5">AKSI</span>
+        </button>
+
+        <!-- Tombol Utama SERANG -->
+        <button id="btnBasicAttack" class="absolute bottom-0 right-0 w-[58px] h-[58px] sm:w-[66px] sm:h-[66px] rounded-full bg-rose-600 hover:bg-rose-500 border-2 border-white flex flex-col items-center justify-center shadow-xl cursor-pointer active:scale-95" title="Tebas Pedang (Spasi)">
+          <span class="text-xl sm:text-2xl leading-none">⚔️</span>
+          <span class="font-pixel text-[7px] text-white mt-0.5">TEBAS</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notifikasi Toast -->
+  <div id="toastArea" class="fixed top-36 sm:top-20 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-1.5 pointer-events-none w-[90%] max-w-sm"></div>
+
+  <!-- ================= JENDELA MODAL RPG ================= -->
+
+  <!-- 1. MODAL TOKO SENJATA & ARMOR -->
+  <div id="weaponShopModal" class="fixed inset-0 bg-black/80 z-40 hidden items-center justify-center p-3">
+    <div class="rpg-panel-gold w-full max-w-md p-3.5 sm:p-4 max-h-[85vh] flex flex-col">
+      <div class="flex justify-between items-center pb-2 mb-2.5 border-b-2 border-amber-700 shrink-0">
+        <div>
+          <h2 class="font-pixel text-[10px] sm:text-xs text-amber-400">⚒️ TOKO PERLENGKAPAN</h2>
+          <p class="font-vt text-base sm:text-lg text-slate-300 leading-none mt-1">Beli senjata, zirah & ramuan tempur!</p>
+        </div>
+        <button data-close-modal class="bg-rose-600 btn-retro px-2.5 py-1 font-pixel text-[10px] text-white cursor-pointer">X</button>
+      </div>
+
+      <div class="bg-slate-950 border border-amber-500 px-3 py-1.5 mb-3 flex justify-between items-center shrink-0">
+        <span class="font-vt text-base sm:text-lg text-slate-300">Gold Kamu:</span>
+        <span class="font-pixel text-[10px] sm:text-xs text-amber-400">🪙 <span id="shopGoldText">0</span> G</span>
+      </div>
+
+      <div id="weaponShopItems" class="space-y-2.5 overflow-y-auto pr-1 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- 2. MODAL TOKO PENGEPUL (JUAL LOOT) -->
+  <div id="sellShopModal" class="fixed inset-0 bg-black/80 z-40 hidden items-center justify-center p-3">
+    <div class="rpg-panel w-full max-w-md p-3.5 sm:p-4 max-h-[85vh] flex flex-col">
+      <div class="flex justify-between items-center pb-2 mb-2.5 border-b-2 border-slate-600 shrink-0">
+        <div>
+          <h2 class="font-pixel text-[10px] sm:text-xs text-emerald-400">💰 TOKO PENGEPUL LOOT</h2>
+          <p class="font-vt text-base sm:text-lg text-slate-300 leading-none mt-1">Jual barang hasil membasmi monster!</p>
+        </div>
+        <button data-close-modal class="bg-rose-600 btn-retro px-2.5 py-1 font-pixel text-[10px] text-white cursor-pointer">X</button>
+      </div>
+
+      <div class="bg-slate-950 border border-emerald-500 px-3 py-1.5 mb-3 flex justify-between items-center shrink-0">
+        <span class="font-vt text-base sm:text-lg text-slate-300">Gold: <strong class="text-amber-400"><span id="sellGoldText">0</span> G</strong></span>
+        <button id="btnSellAllLoot" class="bg-emerald-600 hover:bg-emerald-500 btn-retro px-2.5 py-1 font-pixel text-[8px] sm:text-[9px] text-white cursor-pointer">
+          JUAL MATERIAL
+        </button>
+      </div>
+
+      <div id="sellShopItems" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- 3. MODAL PENGINAPAN (INN) -->
+  <div id="innModal" class="fixed inset-0 bg-black/80 z-40 hidden items-center justify-center p-3">
+    <div class="rpg-panel w-full max-w-sm p-4 text-center">
+      <div class="text-3xl mb-2">🏨</div>
+      <h2 class="font-pixel text-[10px] sm:text-xs text-sky-300 mb-2">PENGINAPAN ELDORIA</h2>
+      <p class="font-vt text-lg sm:text-xl text-slate-200 leading-snug mb-3">
+        "Selamat datang Ksatria! Beristirahatlah agar tenaga HP & Mana pulih sepenuhnya dan petualanganmu tersimpan."
+      </p>
+      <div class="bg-slate-950 border border-slate-600 p-2.5 mb-4 font-vt text-base sm:text-lg space-y-1">
+        <div class="flex justify-between">
+          <span class="text-slate-400">Biaya Menginap:</span>
+          <span class="text-amber-400">25 Gold (Gratis jika &lt;25G)</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Pemulihan:</span>
+          <span class="text-emerald-400">100% HP & MP + Auto-Save</span>
+        </div>
+      </div>
+      <div class="flex gap-3 justify-center">
+        <button data-close-modal class="bg-slate-700 btn-retro px-3.5 py-1.5 font-pixel text-[9px] text-slate-200 cursor-pointer">
+          BATAL
+        </button>
+        <button id="btnRestInn" class="bg-sky-600 hover:bg-sky-500 btn-retro px-3.5 py-1.5 font-pixel text-[9px] text-white cursor-pointer">
+          🛏️ MENGINAP
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. MODAL TAS & PERLENGKAPAN (INVENTORY) -->
+  <div id="inventoryModal" class="fixed inset-0 bg-black/80 z-40 hidden items-center justify-center p-3">
+    <div class="rpg-panel w-full max-w-lg p-3.5 sm:p-4 max-h-[85vh] flex flex-col">
+      <div class="flex justify-between items-center pb-2 mb-2.5 border-b-2 border-slate-600 shrink-0">
+        <h2 class="font-pixel text-[10px] sm:text-xs text-amber-300">🎒 TAS & PERLENGKAPAN</h2>
+        <button data-close-modal class="bg-rose-600 btn-retro px-2.5 py-1 font-pixel text-[10px] text-white cursor-pointer">X</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto pr-1 flex-1">
+        <div class="bg-slate-950 border border-slate-700 p-2.5">
+          <h3 class="font-pixel text-[8px] sm:text-[9px] text-amber-400 mb-2">PERLENGKAPAN DIPAKAI</h3>
+          <div id="equippedList" class="space-y-1.5"></div>
+
+          <div class="mt-2.5 pt-2 border-t border-slate-800 grid grid-cols-2 gap-2 font-vt text-base">
+            <div class="bg-slate-900 px-2 py-1 border border-slate-700">
+              <span class="text-slate-400 text-xs block">TOTAL SERANGAN</span>
+              <strong id="invAtk" class="text-orange-400 text-lg">15 DMG</strong>
+            </div>
+            <div class="bg-slate-900 px-2 py-1 border border-slate-700">
+              <span class="text-slate-400 text-xs block">TOTAL PERTAHANAN</span>
+              <strong id="invDef" class="text-cyan-400 text-lg">2 ARMOR</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-700 p-2.5 flex flex-col">
+          <h3 class="font-pixel text-[8px] sm:text-[9px] text-emerald-400 mb-2">ISI TAS & RAMUAN</h3>
+          <div id="bagList" class="space-y-1.5 overflow-y-auto max-h-[220px] pr-1 flex-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. MODAL PAPAN MISI (QUEST BOARD) -->
+  <div id="questModal" class="fixed inset-0 bg-black/80 z-40 hidden items-center justify-center p-3">
+    <div class="rpg-panel-gold w-full max-w-md p-3.5 sm:p-4 max-h-[85vh] flex flex-col">
+      <div class="flex justify-between items-center pb-2 mb-2.5 border-b-2 border-amber-700 shrink-0">
+        <div>
+          <h2 class="font-pixel text-[10px] sm:text-xs text-amber-300">📜 PAPAN MISI ELDORIA</h2>
+          <p class="font-vt text-base text-slate-300 leading-none mt-1">Selesaikan misi untuk Gold, EXP & Artefak!</p>
+        </div>
+        <button data-close-modal class="bg-rose-600 btn-retro px-2.5 py-1 font-pixel text-[10px] text-white cursor-pointer">X</button>
+      </div>
+      <div id="questList" class="space-y-2.5 overflow-y-auto pr-1 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- 6. MODAL DIALOG WARGA (NPC) -->
+  <div id="npcModal" class="fixed inset-0 bg-black/50 z-40 hidden items-end justify-center p-3">
+    <div class="rpg-panel w-full max-w-md p-3.5 mb-28 sm:mb-10">
+      <div class="flex items-center gap-2.5 pb-1.5 mb-2 border-b border-slate-700">
+        <div id="npcIcon" class="w-9 h-9 bg-amber-500 border border-white flex items-center justify-center text-lg shrink-0">🧑</div>
+        <div>
+          <h3 id="npcTitle" class="font-pixel text-[9px] sm:text-[10px] text-amber-300">Warga Eldoria</h3>
+          <span id="npcRole" class="font-vt text-sm text-slate-400">Penduduk Kota</span>
+        </div>
+      </div>
+      <p id="npcMessage" class="font-vt text-lg sm:text-xl text-white leading-snug mb-3">
+        Selamat datang di Kota Eldoria!
+      </p>
+      <div class="flex justify-end">
+        <button data-close-modal class="bg-amber-500 btn-retro px-3.5 py-1 font-pixel text-[9px] text-slate-950 cursor-pointer">
+          TUTUP ▶
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. MODAL PAUSE MENU -->
+  <div id="pauseModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-3">
+    <div class="rpg-panel w-full max-w-sm p-4">
+      <div class="text-center pb-2.5 mb-3 border-b-2 border-slate-600">
+        <h2 class="font-pixel text-xs text-amber-300">⏸️ MENU JEDA</h2>
+        <div id="pauseStatsSummary" class="font-vt text-base text-slate-300 mt-1"></div>
+        <div id="pauseLastSaved" class="font-vt text-sm text-emerald-400"></div>
+      </div>
+
+      <div class="space-y-2">
+        <button data-close-modal class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 btn-retro font-pixel text-[9px] text-white cursor-pointer">
+          ▶ LANJUTKAN GAME
+        </button>
+        <button id="btnManualSave" class="w-full py-2 bg-amber-500 hover:bg-amber-400 btn-retro font-pixel text-[9px] text-slate-950 cursor-pointer">
+          💾 SIMPAN PROGRESS SEKARANG
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnPauseSfx" class="py-2 bg-slate-800 hover:bg-slate-700 btn-retro font-pixel text-[7px] text-emerald-300 cursor-pointer">
+            SFX: NYALA 🔊
+          </button>
+          <button id="btnPauseBgm" class="py-2 bg-slate-800 hover:bg-slate-700 btn-retro font-pixel text-[7px] text-sky-300 cursor-pointer">
+            MUSIK 8-BIT: MATI 🔇
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnPauseMinimap" class="py-2 bg-slate-800 hover:bg-slate-700 btn-retro font-pixel text-[7px] text-amber-200 cursor-pointer">
+            MINIMAP: TAMPIL 🗺️
+          </button>
+          <button id="btnPauseHelp" class="py-2 bg-slate-800 hover:bg-slate-700 btn-retro font-pixel text-[7px] text-slate-100 cursor-pointer">
+            📜 PANDUAN
+          </button>
+        </div>
+        <button id="btnBackToTitle" class="w-full py-2 bg-rose-700 hover:bg-rose-600 btn-retro font-pixel text-[8px] text-white cursor-pointer mt-1">
+          🏠 KEMBALI KE MENU UTAMA
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. MODAL PANDUAN SINGKAT -->
+  <div id="helpModal" class="fixed inset-0 bg-black/85 z-[55] hidden items-center justify-center p-3">
+    <div class="rpg-panel w-full max-w-md p-3.5 sm:p-4 max-h-[85vh] flex flex-col">
+      <div class="flex justify-between items-center pb-2 mb-2.5 border-b-2 border-slate-600 shrink-0">
+        <h2 class="font-pixel text-[10px] sm:text-xs text-amber-400">📜 PANDUAN KSATRIA</h2>
+        <button data-close-modal class="bg-rose-600 btn-retro px-2.5 py-1 font-pixel text-[10px] text-white cursor-pointer">X</button>
+      </div>
+      <div class="space-y-2 font-vt text-base sm:text-lg text-slate-200 overflow-y-auto pr-1 flex-1 leading-snug">
+        <p><strong class="text-amber-300">🎮 Kontrol:</strong> D-Pad Kiri / <code class="text-amber-200">WASD</code> atau Panah untuk gerak, <code class="text-amber-200">Spasi</code> Tebas, <code class="text-amber-200">E</code> Aksi, <code class="text-amber-200">1/2/3</code> Skill, <code class="text-amber-200">Q</code> Ramuan HP, <code class="text-amber-200">I</code> Tas, <code class="text-amber-200">M</code> Misi, <code class="text-amber-200">Esc</code> Jeda.</p>
+        <p><strong class="text-rose-400">⚒️ Toko Perlengkapan (Timur Laut):</strong> Beli senjata & zirah Tier I/II serta Ramuan HP/MP.</p>
+        <p><strong class="text-emerald-400">💰 Toko Pengepul (Barat Daya):</strong> Jual material looting menjadi Gold (Ramuan & Cincin aman saat Jual Material).</p>
+        <p><strong class="text-sky-400">🏨 Penginapan (Barat Laut):</strong> Pulihkan 100% HP & MP sekaligus menyimpan data.</p>
+        <p><strong class="text-cyan-300">⚔️ Skill Ksatria:</strong> <em>Tebasan Angin</em> (Lv.10), <em>Perisai Ksatria / Shield</em> (Lv.25), &amp; <em>Amukan Badai AoE 1,5 detik</em> (Lv.40).</p>
+        <p><strong class="text-purple-400">👑 Boss Raja Golem (Altar Barat Laut):</strong> Lihat tanda berkedip di Minimap. Hindari lingkaran merah hentakan tanahnya untuk merebut <em>Cincin Naga Legendaris</em>!</p>
+        <p><strong class="text-cyan-400">💾 Auto-Save & PWA:</strong> Progress tersimpan otomatis setiap 10 detik dan bisa di-install ke layar utama HP/PC untuk dimainkan offline.</p>
+      </div>
+      <div class="mt-3 text-right shrink-0">
+        <button data-close-modal class="bg-amber-500 btn-retro px-4 py-1.5 font-pixel text-[9px] text-slate-950 cursor-pointer">MENGERTI!</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

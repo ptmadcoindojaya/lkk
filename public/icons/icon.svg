@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
+  <rect width="64" height="64" rx="12" fill="#0f172a"/>
+  <rect x="4" y="4" width="56" height="56" rx="8" fill="#162038" stroke="#fbbf24" stroke-width="3"/>
+  <!-- Sword -->
+  <rect x="44" y="14" width="4" height="24" fill="#38bdf8"/>
+  <rect x="42" y="34" width="8" height="4" fill="#fbbf24"/>
+  <rect x="44" y="38" width="4" height="6" fill="#78350f"/>
+  <!-- Knight Cape -->
+  <rect x="18" y="30" width="24" height="18" fill="#dc2626"/>
+  <!-- Knight Armor -->
+  <rect x="22" y="30" width="16" height="16" fill="#fbbf24"/>
+  <rect x="26" y="34" width="8" height="8" fill="#f59e0b"/>
+  <!-- Shield -->
+  <rect x="12" y="30" width="10" height="14" fill="#38bdf8"/>
+  <rect x="14" y="32" width="6" height="10" fill="#0284c7"/>
+  <!-- Knight Head & Helmet -->
+  <rect x="22" y="18" width="16" height="12" fill="#fed7aa"/>
+  <rect x="20" y="14" width="20" height="6" fill="#f59e0b"/>
+  <rect x="28" y="10" width="4" height="4" fill="#ef4444"/>
+  <!-- Eyes -->
+  <rect x="25" y="22" width="3" height="3" fill="#0f172a"/>
+  <rect x="33" y="22" width="3" height="3" fill="#0f172a"/>
+  <!-- Boots -->
+  <rect x="22" y="46" width="6" height="6" fill="#1e293b"/>
+  <rect x="32" y="46" width="6" height="6" fill="#1e293b"/>
+</svg>
